@@ -1,0 +1,213 @@
+page 50111 "Despatch Advice Card"
+{
+    PageType = Document;
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTable = "Despatch Advice Header";
+    Caption = 'Despatch Advice';
+
+    layout
+    {
+        area(Content)
+        {
+
+            group(General)
+            {
+                Caption = 'General';
+                Editable = v_editable;
+
+                field("No."; Rec."No.")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the document number.';
+                    Caption = 'Despatch Advice No.';
+
+                    // trigger OnAssistEdit()
+                    // begin
+                    //     if Rec.AssistEdit(xRec) then
+                    //         CurrPage.Update();
+                    // end;
+                }
+
+                field(Date; Rec.Date)
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the date.';
+                }
+                field("Customer No."; Rec."Customer No.")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the customer number.';
+
+                    trigger OnValidate()
+                    var
+                        RecDespatchLine: Record "Despatch Advice Lines";
+                    begin
+                        RecDespatchLine.Reset();
+                        RecDespatchLine.SetRange("Document No.", Rec."No.");
+                        if RecDespatchLine.FindSet() then
+                            Error('Customer No. cannot be changed because there are lines exist for this despatch advice.');
+                    end;
+                }
+                field("Customer Name"; Rec."Customer Name")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the customer name.';
+                }
+            }
+            part(Lines; "Despatch Advice Subform")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Document No." = field("No.");
+                UpdatePropagation = Both;
+                Editable = v_editable;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            group(Posting)
+            {
+                Caption = 'Posting';
+
+                action("Post")
+                {
+                    ApplicationArea = All;
+                    Caption = 'Post';
+                    ToolTip = 'Posts the despatch advice.';
+                    Image = Post;
+
+                    Visible = v_editable;
+
+                    trigger OnAction()
+                    var
+                        DespatchAdvLines: Record "Despatch Advice Lines";
+                        JnlPosting: Codeunit "Item Jnl.-Post Batch";
+                        RecItemJnl: Record "Item Journal Line";
+                        RecGlSetup: Record "General Ledger Setup";
+                    begin
+                        if Rec."Customer No." = '' then
+                            Error('Customer No. must be specified before posting.');
+
+                        DespatchAdvLines.SetRange("Document No.", Rec."No.");
+                        if not DespatchAdvLines.FindSet() then
+                            Error('There is Nothing to post');
+
+                        if Confirm('Do you want to continue posting?\ for ' + Rec."No.", true) then begin
+                            Rec.Posted := true;
+                            if Rec.Modify() then begin
+                                DespatchAdvLines.Reset();
+                                DespatchAdvLines.SetRange("Document No.", Rec."No.");
+                                if DespatchAdvLines.FindSet() then
+                                    repeat
+                                        JournalPosting(DespatchAdvLines);
+                                        DespatchAdvLines.Validate(Posted, true);
+                                        DespatchAdvLines.Modify();
+                                    until DespatchAdvLines.Next() = 0;
+                            end;
+                        end;
+                        if RecGlSetup.get() then;
+                        RecItemJnl.SetRange("Journal Template Name", RecGlSetup."AT Dispatch Template");
+                        RecItemJnl.SetRange("Journal Batch Name", RecGlSetup."AT Dispatch Batch");
+                        if RecItemJnl.FindSet() then
+                            JnlPosting.Run(RecItemJnl);
+                    end;
+                }
+            }
+        }
+    }
+    var
+        v_editable: Boolean;
+        V_Visible: Boolean;
+
+    trigger OnAfterGetRecord()
+
+    begin
+        if Rec.Posted then begin
+            v_editable := false;
+        end
+        else begin
+            v_editable := true;
+        end;
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        if Rec.Posted then begin
+            v_editable := false;
+        end
+        else begin
+            v_editable := true;
+        end;
+    end;
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+        Rec."Document Type" := Rec."Document Type"::"Despatch Advice";
+    end;
+
+    local procedure JournalPosting(RecDisaptchline: Record "Despatch Advice Lines")
+    var
+        RecGLSetup: Record "General Ledger Setup";
+        RecitemJnl: Record "Item Journal Line";
+        RecProdOrd: Record "Prod. Order Line";
+        LineNo: Integer;
+        RecSalesOrd: Record "Sales Line";
+        RecIle: Record "Item Ledger Entry";
+    begin
+        if RecGLSetup.get() then;
+
+        if RecGLSetup."AT Dispatch Template" = '' then
+            Error('AT Dispatch Template must be setup in General Ledger Setup.');
+        if RecGLSetup."AT Dispatch Batch" = '' then
+            Error('AT Dispatch Batch must be setup in General Ledger Setup.');
+
+        RecProdOrd.Reset();
+        RecProdOrd.SetRange("Prod. Order No.", RecDisaptchline."Prod. Ord No.");
+        RecProdOrd.SetRange("Line No.", RecDisaptchline."Prod. Ord Line No.");
+        if RecProdOrd.FindSet() then;
+
+        recsalesOrd.Reset();
+        RecSalesOrd.SetRange("Document No.", RecProdOrd."Sales Order No.");
+        RecSalesOrd.SetRange("Line No.", RecProdOrd."Sales Order Line No.");
+        if RecSalesOrd.FindSet() then;
+
+        RecitemJnl.Reset();
+        RecitemJnl.SetRange("Journal Template Name", RecGLSetup."AT Dispatch Template");
+        RecitemJnl.SetRange("Journal Batch Name", RecGLSetup."AT Dispatch Batch");
+        if RecitemJnl.FindLast() then
+            LineNo := RecitemJnl."Line No." + 10000
+        else
+            LineNo := 10000;
+
+        RecitemJnl.Init();
+        RecitemJnl.Validate("Journal Template Name", RecGLSetup."AT Dispatch Template");
+        RecitemJnl.Validate("Journal Batch Name", RecGLSetup."AT Dispatch Batch");
+        RecitemJnl.Validate("Line No.", LineNo);
+        RecitemJnl.Validate("Entry Type", RecitemJnl."Entry Type"::Transfer);
+        RecitemJnl.Validate("Document No.", RecDisaptchline."Document No.");
+        RecitemJnl.Validate("Document Line No.", RecDisaptchline."Line No.");
+        RecitemJnl.Validate("Item No.", RecDisaptchline.Product);
+        RecitemJnl.Validate("Posting Date", rec.Date);
+        RecitemJnl.Validate("Location Code", RecProdOrd."Location Code");
+        RecitemJnl.Validate("New Location Code", RecSalesOrd."Location Code");
+        RecitemJnl.Validate("Quantity", RecDisaptchline.Ready);
+        if RecProdOrd."Bin Code" <> '' then
+            RecitemJnl.Validate("Bin Code", RecProdOrd."Bin Code");
+        if RecSalesOrd."Bin Code" <> '' then
+            RecitemJnl.Validate("New Bin Code", RecSalesOrd."Bin Code");
+        RecitemJnl.Validate("Variant Code", RecProdOrd."Variant Code");
+        RecitemJnl.Validate("Lot No.", RecDisaptchline."Heat No.");
+        RecitemJnl.Validate("New Lot No.", RecDisaptchline."Heat No.");
+
+        RecIle.Reset();
+        RecIle.SetRange("Document No.", RecProdOrd."Prod. Order No.");
+        RecIle.SetRange("Lot No.", RecDisaptchline."Heat No.");
+        if RecIle.FindSet() then
+            RecitemJnl."Applies-to Entry" := RecIle."Entry No.";
+        RecitemJnl.Insert();
+    end;
+}

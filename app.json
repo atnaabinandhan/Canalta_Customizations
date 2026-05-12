@@ -1,0 +1,45 @@
+{
+  "id": "bec97a7c-936d-47d2-bc46-94ac7e698596",
+  "name": "Canalta_Customizations",
+  "publisher": "ATNA Technologies",
+  "version": "1.0.0.4",
+  "brief": "",
+  "description": "",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "dependencies": [
+    {
+      "id" : "0c02119f-593f-4c48-be4f-ffbd9bbc0500",
+      "name": "Canalta Planning",
+      "version":"1.0.0.0",
+     "publisher":"Atna Technologies"
+      },
+      {
+        "id" : "d3c551dd-5903-4194-b153-04ced9d29a2c",
+      "name": "India Tax Base",
+      "version":"27.4.45366.45675",
+     "publisher":"Microsoft"
+      }   
+  ],
+  "screenshots": [],
+  "platform": "1.0.0.0",
+  "application": "24.0.0.0",
+  "idRanges": [
+    {
+      "from": 50100,
+      "to": 50149
+    }
+  ],
+  "resourceExposurePolicy": {
+    "allowDebugging": true,
+    "allowDownloadingSource": true,
+    "includeSourceInSymbolFile": true
+  },
+  "runtime": "13.0",
+  "features": [
+    "NoImplicitWith"
+  ]
+}
