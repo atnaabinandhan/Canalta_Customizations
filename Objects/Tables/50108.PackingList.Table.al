@@ -3,6 +3,7 @@ table 50108 "Packing List Table"
     DataClassification = ToBeClassified;
     Caption = 'Packing List Table';
 
+
     fields
     {
         field(2; "Whse Shipment No"; Code[20])
@@ -94,6 +95,34 @@ table 50108 "Packing List Table"
         {
             DataClassification = ToBeClassified;
         }
+        field(17; "Type of Plastic"; text[30])
+        {
+            DataClassification = ToBeClassified;
+            Tablerelation = "AT Plastic material Type"."AT Plastic Type";
+
+            trigger OnLookup()
+            var
+                Materialpg: Page "AT Plastic Type";
+                RecMaterial: Record "AT Plastic material Type";
+            begin
+                if RecMaterial.FindSet() then;
+                Materialpg.LookupMode := true;
+                Materialpg.SetTableView(RecMaterial);
+
+                if Materialpg.RunModal() = Action::LookupOK then begin
+                    RecMaterial.Reset();
+                    Materialpg.GetRecord(RecMaterial);
+                    Validate("Type of Plastic", RecMaterial."AT Plastic Type");
+                end;
+
+            end;
+        }
+        field(18; "Weight Of the PLastic"; decimal)
+        {
+            DataClassification = ToBeClassified;
+            DecimalPlaces = 0 : 2;
+        }
+
 
     }
 

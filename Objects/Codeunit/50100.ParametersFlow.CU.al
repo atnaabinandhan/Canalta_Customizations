@@ -1,5 +1,7 @@
 codeunit 50100 "Shipping Parameters Flow"
 {
+    Permissions = tabledata "Sales Invoice Header" = RMID;
+
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Sales-Post", OnBeforeSalesShptHeaderInsert, '', true, true)]
     local procedure UpdateSalesshipHDR(var SalesShptHeader: Record "Sales Shipment Header"; var TempWhseShptHeader: Record "Warehouse Shipment Header" temporary)
     begin
@@ -40,25 +42,27 @@ codeunit 50100 "Shipping Parameters Flow"
         PostedWhseShipmentHeader."AT_Other Comments" := WarehouseShipmentHeader."AT_Other Comments";
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Sales-Post", OnBeforeSalesInvHeaderInsert, '', true, true)]
-    local procedure UpdateSalesInvHDR(var SalesInvHeader: Record "Sales Invoice Header"; SalesHeader: Record "Sales Header"; WhseShptHeader: Record "Warehouse Shipment Header")
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Sales-Get Shipment", OnBeforeTransferLineToSalesDoc, '', true, true)]
+    //local procedure UpdateSalesInvHDR(var SalesInvHeader: Record "Sales Invoice Header"; SalesHeader: Record "Sales Header"; WhseShptHeader: Record "Warehouse Shipment Header")
+    local procedure OnAfterSalesInvLineInsert(var SalesHeader: Record "Sales Header"; SalesShipmentHeader: Record "Sales Shipment Header")
     begin
-        SalesInvHeader."AT_Pre Carriage By" := WhseShptHeader."AT_Pre Carriage By";
-        SalesInvHeader."AT_Place of Receipt" := WhseShptHeader."AT_Place of Receipt";
-        SalesInvHeader."AT_Vessel/Flight No." := WhseShptHeader."AT_Vessel/Flight No.";
-        SalesInvHeader."AT_Port of Loading" := WhseShptHeader."AT_Port of Loading";
-        SalesInvHeader."AT_Port of Discharge" := WhseShptHeader."AT_Port of Discharge";
-        SalesInvHeader."AT_Final Destination" := WhseShptHeader."AT_Final Destination";
-        SalesInvHeader."AT_Marks & No." := WhseShptHeader."AT_Marks & No.";
-        SalesInvHeader."AT_Container No." := WhseShptHeader."AT_Container No.";
-        SalesInvHeader."AT_Consignee Short Address" := WhseShptHeader."AT_Consignee Short Address";
-        SalesInvHeader."AT_Custom Invoice No." := WhseShptHeader."AT_Custom Invoice No.";
-        SalesInvHeader."AT_Custom Invoice No." := WhseShptHeader."AT_Custom Invoice No.";
-        SalesInvHeader.AT_Bank := WhseShptHeader.AT_Bank;
-        SalesInvHeader."AT_Currency Exchange Rate" := WhseShptHeader."AT_Currency Exchange Rate";
-        SalesInvHeader.AT_Remarks := WhseShptHeader.AT_Remarks;
-        SalesInvHeader."AT_Other Comments" := WhseShptHeader."AT_Other Comments";
-        SalesInvHeader.Endorsement := SalesHeader.Endorsement;
+        SalesHeader."AT_Pre Carriage By" := SalesShipmentHeader."AT_Pre Carriage By";
+        SalesHeader."AT_Place of Receipt" := SalesShipmentHeader."AT_Place of Receipt";
+        SalesHeader."AT_Vessel/Flight No." := SalesShipmentHeader."AT_Vessel/Flight No.";
+        SalesHeader."AT_Port of Loading" := SalesShipmentHeader."AT_Port of Loading";
+        SalesHeader."AT_Port of Discharge" := SalesShipmentHeader."AT_Port of Discharge";
+        SalesHeader."AT_Final Destination" := SalesShipmentHeader."AT_Final Destination";
+        SalesHeader."AT_Marks & No." := SalesShipmentHeader."AT_Marks & No.";
+        SalesHeader."AT_Container No." := SalesShipmentHeader."AT_Container No.";
+        SalesHeader."AT_Consignee Short Address" := SalesShipmentHeader."AT_Consignee Short Address";
+        SalesHeader."AT_Custom Invoice No." := SalesShipmentHeader."AT_Custom Invoice No.";
+        SalesHeader.AT_Bank := SalesShipmentHeader.AT_Bank;
+        SalesHeader."AT_Currency Exchange Rate" := SalesShipmentHeader."AT_Currency Exchange Rate";
+        SalesHeader.AT_Remarks := SalesShipmentHeader.AT_Remarks;
+        SalesHeader."AT_Other Comments" := SalesShipmentHeader."AT_Other Comments";
+        SalesHeader.Modify();
+
     end;
+
 
 }

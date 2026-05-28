@@ -104,86 +104,92 @@ pageextension 50103 "Whse Ship Hdr Ext" extends "Warehouse Shipment"
 
     actions
     {
-        // modify("Get Source Documents_Promoted")
-        // {
-        //     Visible = false;
-        // }
-        // modify("Get Source Documents")
-        // {
-        //     Visible = false;
-        // }
+        modify("Get Source Documents_Promoted")
+        {
+            Visible = false;
+        }
+        modify("Get Source Documents")
+        {
+            Visible = false;
+        }
 
-        // addfirst(Category_Prepare)
-        // {
-        //     actionref("GetSource Documents"; "AT Get Source Documents")
-        //     {
-        //         Visible = true;
-        //     }
-        // }
-        // addfirst(processing)
-        // {
-        //     action("AT Get Source Documents")
-        //     {
-        //         Caption = 'Get Source Documents';
-        //         ToolTip = 'Get source documents for the shipment.';
-        //         Image = GetSourceDoc;
-        //         ApplicationArea = all;
+        addfirst(Category_Prepare)
+        {
+            actionref("GetSource Documents"; "AT Get Source Documents")
+            {
+                Visible = true;
+            }
+        }
+        addfirst(processing)
+        {
+            action("AT Get Source Documents")
+            {
+                Caption = 'Get Source Documents';
+                ToolTip = 'Get source documents for the shipment.';
+                Image = GetSourceDoc;
+                ApplicationArea = all;
 
-        //         trigger OnAction()
-        //         var
-        //             RecDespatch: Record "Despatch Advice Header";
-        //             DespatchList: Page "Posted Despatch Advice List";
-        //             RecPostWhseShipLine: Record "Posted Whse. Shipment Line";
-        //             recwhseshipline: Record "Warehouse Shipment Line";
-        //             RecwhseLine: Record "Warehouse Shipment Line" temporary;
-        //             RecDespatchLine: Record "Despatch Advice Lines" temporary;
-        //             RecDespatchadvLine: Record "Despatch Advice Lines";
-        //         begin
-        //             RecDespatch.FindSet();
-        //             DespatchList.SetTableView(RecDespatch);
-        //             DespatchList.LookupMode(true);
-        //             if DespatchList.RunModal() = Action::LookupOK then begin
-        //                 DespatchList.SetSelectionFilter(RecDespatch);
-        //                 repeat
-        //                     RecDespatchadvLine.Reset();
-        //                     RecDespatchadvLine.SetRange("Document No.", RecDespatch."No.");
-        //                     RecDespatchadvLine.SetFilter(Product, '<>%1', '');
-        //                     if RecDespatchadvLine.FindSet() then begin
-        //                         repeat
-        //                             recwhseshipline.Reset();
-        //                             recwhseshipline.SetRange("Source No.", RecDespatchadvLine."Document No.");
-        //                             recwhseshipline.SetRange("Source Line No.", RecDespatchadvLine."Line No.");
-        //                             if recwhseshipline.FindSet() then begin
-        //                                 RecwhseLine.Init();
-        //                                 RecwhseLine := recwhseshipline;
-        //                                 RecwhseLine.Insert();
-        //                             end else begin
-        //                                 RecDespatchLine.Init();
-        //                                 RecDespatchLine := RecDespatchadvLine;
-        //                                 RecDespatchLine.Insert();
-        //                             end;
+                trigger OnAction()
+                var
+                    RecDespatch: Record "Despatch Advice Header";
+                    RecDespatch2: Record "Despatch Advice Header";
+                    DespatchList: Page "Posted Despatch Advice List";
+                    RecPostWhseShipLine: Record "Posted Whse. Shipment Line";
+                    recwhseshipline: Record "Warehouse Shipment Line";
+                    RecwhseLine: Record "Warehouse Shipment Line" temporary;
+                    RecDespatchLine: Record "Despatch Advice Lines" temporary;
+                    RecDespatchadvLine: Record "Despatch Advice Lines";
+                    RecSwapOrdLine: Record "AT Sales Oder Swap";
+                begin
+                    RecDespatch.FindSet();
+                    DespatchList.SetTableView(RecDespatch);
+                    DespatchList.LookupMode(true);
+                    if DespatchList.RunModal() = Action::LookupOK then begin
+                        RecDespatch2.Reset();
+                        DespatchList.SetSelectionFilter(RecDespatch2);
+                        repeat
+                            DespatchList.GetRecord(RecDespatch2);
+                            RecDespatchadvLine.Reset();
+                            RecDespatchadvLine.SetRange("Document No.", RecDespatch2."No.");
+                            RecDespatchadvLine.SetFilter(Product, '<>%1', '');
+                            if RecDespatchadvLine.FindSet() then begin
+                                repeat
+                                    recwhseshipline.Reset();
+                                    recwhseshipline.SetRange("Source No.", RecDespatchadvLine."Document No.");
+                                    recwhseshipline.SetRange("Source Line No.", RecDespatchadvLine."Line No.");
+                                    if recwhseshipline.FindSet() then begin
+                                        RecwhseLine.DeleteAll();
+                                        RecwhseLine.Init();
+                                        RecwhseLine := recwhseshipline;
+                                        RecwhseLine.Insert();
+                                    end else begin
+                                        RecDespatchLine.DeleteAll();
+                                        RecDespatchLine.Init();
+                                        RecDespatchLine := RecDespatchadvLine;
+                                        RecDespatchLine.Insert();
+                                    end;
 
-        //                         until RecDespatchadvLine.Next() = 0;
-        //                     end;
-        //                 until RecDespatch.Next() = 0;
+                                until RecDespatchadvLine.Next() = 0;
+                            end;
+                        until RecDespatch.Next() = 0;
 
-        //                 RecDespatchLine.Reset();
-        //                 if RecDespatchLine.FindSet() then;
+                        RecDespatchLine.Reset();
+                        if RecDespatchLine.FindSet() then;
 
-        //                 RecwhseLine.Reset();
-        //                 if RecwhseLine.FindSet() then;
+                        RecwhseLine.Reset();
+                        if RecwhseLine.FindSet() then;
 
 
 
-        //                 // Message('count %1', RecwhseLine.Count());
-        //                 if RecDespatchLine.Count() > 0 then
-        //                     whseinsert(RecDespatchLine)
-        //                 else
-        //                     CheckingDublicates(RecwhseLine);
-        //             end;
-        //         end;
-        // }
-        // }
+                        // Message('count %1', RecwhseLine.Count());
+                        if RecDespatchLine.Count() > 0 then
+                            whseinsert(RecDespatchLine)
+                        else
+                            CheckingDublicates(RecwhseLine);
+                    end;
+                end;
+            }
+        }
     }
 
 
@@ -237,37 +243,92 @@ pageextension 50103 "Whse Ship Hdr Ext" extends "Warehouse Shipment"
             RecWhaseShipmentLine.Validate("Line No.", LineNo);
             RecWhaseShipmentLine.Validate("Item No.", RecDespatchadvLine.Product);
             RecWhaseShipmentLine.Validate(Description, RecSalesLine.Description);
-            RecWhaseShipmentLine.Validate("Source Document", RecWhaseShipmentLine."Source Document"::"Despatch Advice");
-            RecWhaseShipmentLine.Validate("Source No.", RecDespatchadvLine."Document No.");
-            RecWhaseShipmentLine.Validate("Source Line No.", RecDespatchadvLine."Line No.");
-            RecWhaseShipmentLine.Validate("Source Type", RecDespatchadvLine.RecordId.TableNo);
-            RecWhaseShipmentLine.Quantity := RecDespatchadvLine."Ready";
+            RecWhaseShipmentLine.Validate("Source Document", RecWhaseShipmentLine."Source Document"::"Sales Order");
+            // RecWhaseShipmentLine.Validate("Source No.", RecDespatchadvLine."Document No.");
+            //RecWhaseShipmentLine.Validate("Source Line No.", RecDespatchadvLine."Line No.");
+
+            Swapcheck(RecWhaseShipmentLine, RecSalesLine, RecDespatchadvLine);
+
+            // RecWhaseShipmentLine.Validate("Source No.", RecSalesLine."Document No.");
+            // RecWhaseShipmentLine.Validate("Source Line No.", RecSalesLine."Line No.");
+            // RecWhaseShipmentLine."Qty. Outstanding" := RecSalesLine."Outstanding Quantity";
+            // RecWhaseShipmentLine."Qty. Outstanding (Base)" := RecSalesLine."Outstanding Qty. (Base)";
+            // RecWhaseShipmentLine."Qty. per Unit of Measure" := RecSalesLine."Qty. per Unit of Measure";
+            // RecWhaseShipmentLine."Qty. Rounding Precision" := RecSalesLine."Qty. Rounding Precision";
+            // RecWhaseShipmentLine."Qty. Rounding Precision (Base)" := RecSalesLine."Qty. Rounding Precision (Base)";
+            // RecWhaseShipmentLine."Qty. Shipped" := RecSalesLine."Quantity Shipped";
+            // RecWhaseShipmentLine."Qty. Shipped (Base)" := RecSalesLine."Qty. Shipped (Base)";
+            // RecWhaseShipmentLine.Validate("Supply Condition", RecSalesLine."Supply Condition");
+            // RecWhaseShipmentLine.Validate("Standard Material", RecSalesLine."Standard Material");
+            // RecWhaseShipmentLine.Validate("Drawing No.", RecSalesLine."Drawing No.");
+            // RecWhaseShipmentLine.Validate("Cast Weight (KG)", RecSalesLine."Cast Weight (KG)");
+            // RecWhaseShipmentLine.Validate("Location Code", RecSalesLine."Location Code");
+            // RecWhaseShipmentLine.Validate("Drawing No. / Rev. No.", RecSalesLine."Drawing No. / Rev. No.");
+            // RecWhaseShipmentLine.Validate("Drawing Revision No.", RecSalesLine."Drawing Revision No.");
+            // RecWhaseShipmentLine.Validate("Unit of Measure Code", RecSalesLine."Unit of Measure Code");
+            // RecWhaseShipmentLine.Validate("Liquid Weight (KG)", RecSalesLine."Liquid Weight (KG)");
+            // RecWhaseShipmentLine.Validate("Pattern Area", RecSalesLine."Pattern Area");
+            // RecWhaseShipmentLine.Validate("Pattern Part No.", RecSalesLine."Pattern Part No.");
+            // RecWhaseShipmentLine.Validate("Pattern Revision No.", RecSalesLine."Pattern Revision No.");
+            // RecWhaseShipmentLine.Validate("Pattern Part No. / Rev. No.", RecSalesLine."Pattern Part No. / Rev. No.");
+            // RecWhaseShipmentLine.Validate("PO S.No.", RecSalesLine."PO S.No.");
+            // RecWhaseShipmentLine.Validate("Shipment Date", RecSalesLine."Shipment Date");
+            // RecWhaseShipmentLine.Quantity := RecSalesLine.Quantity;
+
+            RecWhaseShipmentLine.Validate("Source Type", RecSalesLine.RecordId.TableNo);
+            RecWhaseShipmentLine.Validate("Source Subtype", 1);
             RecWhaseShipmentLine."Qty. (Base)" := RecDespatchadvLine.Ready;
-            RecWhaseShipmentLine."Qty. Outstanding" := RecSalesLine."Outstanding Quantity";
-            RecWhaseShipmentLine."Qty. Outstanding (Base)" := RecSalesLine."Outstanding Qty. (Base)";
-            RecWhaseShipmentLine."Qty. per Unit of Measure" := RecSalesLine."Qty. per Unit of Measure";
-            RecWhaseShipmentLine."Qty. Rounding Precision" := RecSalesLine."Qty. Rounding Precision";
-            RecWhaseShipmentLine."Qty. Rounding Precision (Base)" := RecSalesLine."Qty. Rounding Precision (Base)";
-            RecWhaseShipmentLine."Qty. Shipped" := RecSalesLine."Quantity Shipped";
-            RecWhaseShipmentLine."Qty. Shipped (Base)" := RecSalesLine."Qty. Shipped (Base)";
             RecWhaseShipmentLine."Qty. to Ship" := RecDespatchadvLine."Ready";
             RecWhaseShipmentLine."Qty. to Ship (Base)" := RecDespatchadvLine."Ready";
             RecWhaseShipmentLine.Validate(Grade, RecDespatchadvLine.Grade);
-            RecWhaseShipmentLine.Validate("Drawing No.", RecSalesLine."Drawing No.");
-            RecWhaseShipmentLine.Validate("Cast Weight (KG)", RecSalesLine."Cast Weight (KG)");
-            RecWhaseShipmentLine.Validate("Location Code", RecSalesLine."Location Code");
-            RecWhaseShipmentLine.Validate("Drawing No. / Rev. No.", RecSalesLine."Drawing No. / Rev. No.");
-            RecWhaseShipmentLine.Validate("Drawing Revision No.", RecSalesLine."Drawing Revision No.");
-            RecWhaseShipmentLine.Validate("Unit of Measure Code", RecProdOrdLine."Unit of Measure Code");
-            RecWhaseShipmentLine.Validate("Liquid Weight (KG)", RecSalesLine."Liquid Weight (KG)");
-            RecWhaseShipmentLine.Validate("Pattern Area", RecSalesLine."Pattern Area");
-            RecWhaseShipmentLine.Validate("Pattern Part No.", RecSalesLine."Pattern Part No.");
-            RecWhaseShipmentLine.Validate("Pattern Revision No.", RecSalesLine."Pattern Revision No.");
-            RecWhaseShipmentLine.Validate("PO S.No.", RecSalesLine."PO S.No.");
-            RecWhaseShipmentLine.Validate("Shipment Date", RecSalesLine."Shipment Date");
+            RecWhaseShipmentLine.Validate("Order Type", RecWhaseShipmentLine."Order Type"::Bulk);
             RecWhaseShipmentLine.Insert();
             LineNo += 10000;
         until RecDespatchadvLine.Next() = 0;
+    end;
+
+    local procedure Swapcheck(var WhseShipmentLine: Record "Warehouse Shipment Line"; var SalesLine: Record "Sales Line"; var DespatchadvLine: Record "Despatch Advice Lines")
+    var
+        RecSwapSalesOrd: Record "AT Sales Oder Swap";
+        RecSwapSalesOrd_2: Record "AT Sales Oder Swap";
+        RecsalesLine2: Record "Sales Line";
+        RecSalesord: Record "Sales Line";
+        pg_SwapList: page "AT Sales Ord Swap Records";
+    begin
+
+        if DespatchadvLine."Swaped Line" then begin
+            if RecSalesord.get(RecSalesord."Document Type"::Order, DespatchadvLine."Swaped Order No.", DespatchadvLine."Swaped Order Line No.") then;
+        end else if DespatchadvLine."Reversal Swap" then begin
+            if RecSalesord.get(RecSalesord."Document Type"::Order, DespatchadvLine."Reversal Order Line No.", DespatchadvLine."Reversal Order Line No.") then;
+        end else begin
+            if RecSalesord.get(RecSalesord."Document Type"::Order, DespatchadvLine."Sales Order No.", DespatchadvLine."Sales Order Line No.") then;
+        end;
+
+        WhseShipmentLine.Validate("Source No.", RecSalesord."Document No.");
+        WhseShipmentLine.Validate("Source Line No.", RecSalesord."Line No.");
+        WhseShipmentLine."Qty. Outstanding" := RecSalesord."Outstanding Quantity";
+        WhseShipmentLine."Qty. Outstanding (Base)" := RecSalesord."Outstanding Qty. (Base)";
+        WhseShipmentLine."Qty. per Unit of Measure" := RecSalesord."Qty. per Unit of Measure";
+        WhseShipmentLine."Qty. Rounding Precision" := RecSalesord."Qty. Rounding Precision";
+        WhseShipmentLine."Qty. Rounding Precision (Base)" := RecSalesord."Qty. Rounding Precision (Base)";
+        WhseShipmentLine."Qty. Shipped" := RecSalesord."Quantity Shipped";
+        WhseShipmentLine."Qty. Shipped (Base)" := RecSalesord."Qty. Shipped (Base)";
+        WhseShipmentLine.Validate("Supply Condition", RecSalesord."Supply Condition");
+        WhseShipmentLine.Validate("Standard Material", RecSalesord."Standard Material");
+        WhseShipmentLine.Validate("Drawing No.", RecSalesord."Drawing No.");
+        WhseShipmentLine.Validate("Cast Weight (KG)", RecSalesord."Cast Weight (KG)");
+        WhseShipmentLine.Validate("Location Code", RecSalesord."Location Code");
+        WhseShipmentLine.Validate("Drawing No. / Rev. No.", RecSalesord."Drawing No. / Rev. No.");
+        WhseShipmentLine.Validate("Drawing Revision No.", RecSalesord."Drawing Revision No.");
+        WhseShipmentLine.Validate("Unit of Measure Code", RecSalesord."Unit of Measure Code");
+        WhseShipmentLine.Validate("Liquid Weight (KG)", RecSalesord."Liquid Weight (KG)");
+        WhseShipmentLine.Validate("Pattern Area", RecSalesord."Pattern Area");
+        WhseShipmentLine.Validate("Pattern Part No.", RecSalesord."Pattern Part No.");
+        WhseShipmentLine.Validate("Pattern Revision No.", RecSalesord."Pattern Revision No.");
+        WhseShipmentLine.Validate("Pattern Part No. / Rev. No.", RecSalesord."Pattern Part No. / Rev. No.");
+        WhseShipmentLine.Validate("PO S.No.", RecSalesord."PO S.No.");
+        WhseShipmentLine.Validate("Shipment Date", RecSalesord."Shipment Date");
+        WhseShipmentLine.Quantity := RecSalesord.Quantity;
     end;
 
 }

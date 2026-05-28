@@ -108,6 +108,5 @@ pageextension 50104 "Pos Whse Ship hdr Ext" extends "Posted Whse. Shipment"
         // Add changes to page actions here
     }
 
-    var
-        myInt: Integer;
+
 }

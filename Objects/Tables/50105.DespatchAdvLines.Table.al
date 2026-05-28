@@ -3,6 +3,7 @@ table 50105 "Despatch Advice Lines"
     DataClassification = CustomerContent;
     Caption = 'Despatch Advice Lines';
 
+
     fields
     {
         field(1; "Document No."; Code[20])
@@ -90,6 +91,12 @@ table 50105 "Despatch Advice Lines"
             DataClassification = CustomerContent;
             Caption = 'O.A.Baln';
             DecimalPlaces = 0 : 2;
+            trigger OnValidate()
+
+            begin
+                if Ready > "O.A.Baln" then
+                    Error('Ready quantity cannot be greater than O.A.Baln quantity.');
+            end;
         }
         field(20; "Desp wt.kg"; Decimal)
         {
@@ -151,6 +158,56 @@ table 50105 "Despatch Advice Lines"
             OptionMembers = "Despatch Advice";
             Editable = false;
         }
+        field(30; "ILE Entry No."; Integer)
+        {
+            DataClassification = ToBeClassified;
+            Editable = false;
+        }
+        field(31; "Sales Order No."; code[20])
+        {
+            DataClassification = ToBeClassified;
+            Editable = false;
+        }
+        field(32; "Sales Order Line No."; Integer)
+        {
+            DataClassification = ToBeClassified;
+            Editable = false;
+        }
+        field(33; "Swaped Line"; Boolean)
+        {
+            DataClassification = ToBeClassified;
+            Editable = false;
+        }
+        field(34; "Swaped Order No."; code[20])
+        {
+            DataClassification = ToBeClassified;
+            Editable = false;
+        }
+        field(35; "Swaped Order Line No."; Integer)
+        {
+            DataClassification = ToBeClassified;
+            Editable = false;
+        }
+        field(36; "Reversal Swap"; Boolean)
+        {
+            DataClassification = ToBeClassified;
+            Editable = false;
+        }
+        field(37; "Reversal Order No."; Code[20])
+        {
+            DataClassification = ToBeClassified;
+            Editable = false;
+        }
+        field(38; "Reversal Order Line No."; Integer)
+        {
+            DataClassification = ToBeClassified;
+            Editable = false;
+        }
+        field(39; "Swap Balance Qty"; Decimal)
+        {
+            DataClassification = ToBeClassified;
+            Editable = false;
+        }
     }
 
     keys
@@ -168,12 +225,14 @@ table 50105 "Despatch Advice Lines"
         if "Line No." = 0 then
             "Line No." := GetNextLineNo();
 
-        DespatchAdviceLines.Reset();
-        DespatchAdviceLines.SetRange("Document No.", "Document No.");
-        DespatchAdviceLines.SetRange("Prod. Ord No.", "Prod. Ord No.");
-        DespatchAdviceLines.SetRange("Prod. Ord Line No.", "Prod. Ord Line No.");
+        // DespatchAdviceLines.Reset();
+        // DespatchAdviceLines.SetRange("Document No.", "Document No.");
+        // DespatchAdviceLines.SetRange("Prod. Ord No.", "Prod. Ord No.");
+        // DespatchAdviceLines.SetRange("Prod. Ord Line No.", "Prod. Ord Line No.");
+        DespatchAdviceLines.SetRange("ILE Entry No.", "ILE Entry No.");
+        DespatchAdviceLines.SetRange(Posted, false);
         if DespatchAdviceLines.FindSet() then begin
-            Error('Duplicate entry; the production order Line already exists in this despatch advice.');
+            Error('Duplicate entry; the production order Line already exists in despatch advice.Document No.: %1', DespatchAdviceLines."Document No.");
         end;
     end;
 

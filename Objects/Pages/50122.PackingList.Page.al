@@ -27,6 +27,15 @@ page 50122 "Packing List"
                     Caption = 'Packing Item';
                     ApplicationArea = all;
                 }
+                field("Type of Plastic"; Rec."Type of Plastic")
+                {
+                    ApplicationArea = all;
+
+                }
+                field("Weight Of the PLastic"; Rec."Weight Of the PLastic")
+                {
+                    ApplicationArea = all;
+                }
                 field("Length in Mtr"; Rec."Length in Mtr") { ApplicationArea = all; }
                 field("Width in Mtr"; Rec."Width in Mtr") { ApplicationArea = all; }
                 field("Height in Mtr"; Rec."Height in Mtr") { ApplicationArea = all; }

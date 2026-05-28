@@ -12,49 +12,49 @@ pageextension 50106 "Pos Sales Invoice Ext" extends "Posted Sales Invoice"
 
                 field("Pre Carriage By"; Rec."AT_Pre Carriage By")
                 {
-                    ApplicationArea = Warehouse;
+                    ApplicationArea = ALL;
                     ToolTip = 'Specifies the mode of pre-carriage transport.';
                 }
                 field("Place of Receipt"; Rec."AT_Place of Receipt")
                 {
-                    ApplicationArea = Warehouse;
+                    ApplicationArea = ALL;
                     ToolTip = 'Specifies the place of receipt by pre-carrier.';
                 }
                 field("Vessel/Flight No."; Rec."AT_Vessel/Flight No.")
                 {
-                    ApplicationArea = Warehouse;
+                    ApplicationArea = ALL;
                     ToolTip = 'Specifies the vessel or flight number.';
                 }
                 field("Port of Loading"; Rec."AT_Port of Loading")
                 {
-                    ApplicationArea = Warehouse;
+                    ApplicationArea = ALL;
                     ToolTip = 'Specifies the port of loading.';
                 }
                 field("Port of Discharge"; Rec."AT_Port of Discharge")
                 {
-                    ApplicationArea = Warehouse;
+                    ApplicationArea = ALL;
                     ToolTip = 'Specifies the port of discharge.';
                 }
                 field("Final Destination"; Rec."AT_Final Destination")
                 {
-                    ApplicationArea = Warehouse;
+                    ApplicationArea = ALL;
                     ToolTip = 'Specifies the final destination.';
                 }
 
 
                 field("Marks & No."; Rec."AT_Marks & No.")
                 {
-                    ApplicationArea = Warehouse;
+                    ApplicationArea = ALL;
                     ToolTip = 'Specifies the marks and numbers on the shipment.';
                 }
                 field("Container No."; Rec."AT_Container No.")
                 {
-                    ApplicationArea = Warehouse;
+                    ApplicationArea = ALL;
                     ToolTip = 'Specifies the container number.';
                 }
                 field("Consignee Short Address"; Rec."AT_Consignee Short Address")
                 {
-                    ApplicationArea = Warehouse;
+                    ApplicationArea = ALL;
                     ToolTip = 'Specifies the consignee short address.';
                     MultiLine = true;
                 }
@@ -62,24 +62,24 @@ pageextension 50106 "Pos Sales Invoice Ext" extends "Posted Sales Invoice"
 
                 field("Custom Invoice Date"; Rec."AT_Custom Invoice Date")
                 {
-                    ApplicationArea = Warehouse;
+                    ApplicationArea = ALL;
                     ToolTip = 'Specifies the custom invoice date.';
                 }
                 field("Custom Invoice No."; Rec."AT_Custom Invoice No.")
                 {
-                    ApplicationArea = Warehouse;
+                    ApplicationArea = ALL;
                     ToolTip = 'Specifies the custom invoice number.';
                 }
 
 
                 field("Bank"; Rec."AT_Bank")
                 {
-                    ApplicationArea = Warehouse;
+                    ApplicationArea = ALL;
                     ToolTip = 'Specifies the bank account code.';
                 }
                 field("Currency Exchange Rate"; Rec."AT_Currency Exchange Rate")
                 {
-                    ApplicationArea = Warehouse;
+                    ApplicationArea = ALL;
                     ToolTip = 'Specifies the currency exchange rate.';
                 }
                 group("Additional Information")
@@ -88,13 +88,13 @@ pageextension 50106 "Pos Sales Invoice Ext" extends "Posted Sales Invoice"
 
                     field("Remarks"; Rec."AT_Remarks")
                     {
-                        ApplicationArea = Warehouse;
+                        ApplicationArea = ALL;
                         ToolTip = 'Specifies remarks for the shipment.';
                         MultiLine = true;
                     }
                     field("Other Comments"; Rec."AT_Other Comments")
                     {
-                        ApplicationArea = Warehouse;
+                        ApplicationArea = ALL;
                         ToolTip = 'Specifies other comments for the shipment.';
                         MultiLine = true;
                     }

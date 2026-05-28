@@ -72,13 +72,15 @@ page 50111 "Despatch Advice Card"
             group(Posting)
             {
                 Caption = 'Posting';
-
+                ShowAs = SplitButton;
                 action("Post")
                 {
                     ApplicationArea = All;
                     Caption = 'Post';
                     ToolTip = 'Posts the despatch advice.';
                     Image = Post;
+                    Promoted = true;
+                    PromotedCategory = Process;
 
                     Visible = v_editable;
 
@@ -88,6 +90,9 @@ page 50111 "Despatch Advice Card"
                         JnlPosting: Codeunit "Item Jnl.-Post Batch";
                         RecItemJnl: Record "Item Journal Line";
                         RecGlSetup: Record "General Ledger Setup";
+                        RecwhseRequest: Record "Warehouse Request";
+                        RecProdOrd: Record "Prod. Order Line";
+                        RecSalesLine: Record "Sales Line";
                     begin
                         if Rec."Customer No." = '' then
                             Error('Customer No. must be specified before posting.');
@@ -103,17 +108,60 @@ page 50111 "Despatch Advice Card"
                                 DespatchAdvLines.SetRange("Document No.", Rec."No.");
                                 if DespatchAdvLines.FindSet() then
                                     repeat
-                                        JournalPosting(DespatchAdvLines);
+                                        if DespatchAdvLines.Ready > DespatchAdvLines."O.A.Baln" then
+                                            Error('O.A Balance Should not be greater than Ready Quantity for The Item: %1 Line: %2', DespatchAdvLines.Product, DespatchAdvLines."Line No.");
                                         DespatchAdvLines.Validate(Posted, true);
+                                        JournalPosting(DespatchAdvLines);
                                         DespatchAdvLines.Modify();
                                     until DespatchAdvLines.Next() = 0;
                             end;
                         end;
+
                         if RecGlSetup.get() then;
                         RecItemJnl.SetRange("Journal Template Name", RecGlSetup."AT Dispatch Template");
                         RecItemJnl.SetRange("Journal Batch Name", RecGlSetup."AT Dispatch Batch");
                         if RecItemJnl.FindSet() then
                             JnlPosting.Run(RecItemJnl);
+
+                        RecProdOrd.Reset();
+                        RecProdOrd.SetRange("Prod. Order No.", DespatchAdvLines."Prod. Ord No.");
+                        recprodOrd.SetRange("Line No.", DespatchAdvLines."Prod. Ord Line No.");
+                        if RecProdOrd.FindSet() then begin
+                            RecSalesLine.Reset();
+                            if RecSalesLine.get(RecSalesLine."Document Type"::Order, RecProdOrd."Sales Order No.", RecProdOrd."Sales Order Line No.") then begin
+                            end;
+
+                            // RecwhseRequest.Init();
+                            // RecwhseRequest.validate(Type, RecwhseRequest.Type::Outbound);
+                            // RecwhseRequest.Validate("Location Code", RecSalesLine."Location Code");
+                            // RecwhseRequest.Validate("Source Type", 50105);
+                            // RecwhseRequest.Validate("Source Subtype", 0);
+                            // recwhseRequest.Validate("Source No.", Rec."No.");
+                            // RecwhseRequest.Insert();
+                            // RecwhseRequest.Validate("Destination Type", RecwhseRequest."Destination Type"::Location);
+                            // RecwhseRequest.Validate("Destination No.", RecSalesLine."Location Code");
+                            // RecwhseRequest.Validate("Document Status", RecwhseRequest."Document Status"::Released);
+                            // RecwhseRequest.Modify();
+                        end;
+                    end;
+                }
+                action("delete")
+                {
+                    ApplicationArea = all;
+                    trigger OnAction()
+                    var
+                        RecItemJnl: Record "Item Journal Line";
+                        RecGlSetup: Record "General Ledger Setup";
+                        itemtrack: Record "Tracking Specification";
+                    begin
+                        if RecGlSetup.get() then;
+                        // RecItemJnl.SetRange("Journal Template Name", RecGlSetup."AT Dispatch Template");
+                        // RecItemJnl.SetRange("Journal Batch Name", RecGlSetup."AT Dispatch Batch");
+                        // if RecItemJnl.FindSet() then
+                        //     RecItemJnl.DeleteAll();
+
+                        if itemtrack.FindSet() then
+                            itemtrack.DeleteAll();
                     end;
                 }
             }
@@ -157,6 +205,8 @@ page 50111 "Despatch Advice Card"
         LineNo: Integer;
         RecSalesOrd: Record "Sales Line";
         RecIle: Record "Item Ledger Entry";
+        ReservationEntry: Record "Reservation Entry";
+        NextNo: Integer;
     begin
         if RecGLSetup.get() then;
 
@@ -187,6 +237,8 @@ page 50111 "Despatch Advice Card"
         RecitemJnl.Validate("Journal Template Name", RecGLSetup."AT Dispatch Template");
         RecitemJnl.Validate("Journal Batch Name", RecGLSetup."AT Dispatch Batch");
         RecitemJnl.Validate("Line No.", LineNo);
+        RecitemJnl.Validate("Posting Date", WorkDate());
+        RecitemJnl.Validate("Entry Type", RecitemJnl."Entry Type"::Transfer);
         RecitemJnl.Validate("Entry Type", RecitemJnl."Entry Type"::Transfer);
         RecitemJnl.Validate("Document No.", RecDisaptchline."Document No.");
         RecitemJnl.Validate("Document Line No.", RecDisaptchline."Line No.");
@@ -200,14 +252,45 @@ page 50111 "Despatch Advice Card"
         if RecSalesOrd."Bin Code" <> '' then
             RecitemJnl.Validate("New Bin Code", RecSalesOrd."Bin Code");
         RecitemJnl.Validate("Variant Code", RecProdOrd."Variant Code");
+        // RecitemJnl.Validate("Lot No.", RecDisaptchline."Heat No.");
         RecitemJnl.Validate("Lot No.", RecDisaptchline."Heat No.");
-        RecitemJnl.Validate("New Lot No.", RecDisaptchline."Heat No.");
 
-        RecIle.Reset();
-        RecIle.SetRange("Document No.", RecProdOrd."Prod. Order No.");
-        RecIle.SetRange("Lot No.", RecDisaptchline."Heat No.");
-        if RecIle.FindSet() then
-            RecitemJnl."Applies-to Entry" := RecIle."Entry No.";
-        RecitemJnl.Insert();
+        // RecitemJnl.Validate("New Lot No.", RecDisaptchline."Heat No.");
+
+        // RecIle.Reset();
+        // RecIle.SetRange("Document No.", RecProdOrd."Prod. Order No.");
+        // RecIle.SetRange("Lot No.", RecDisaptchline."Heat No.");
+        // if RecIle.FindSet() then
+        RecitemJnl."Applies-to Entry" := RecDisaptchline."ILE Entry No.";
+
+        if RecitemJnl.Insert() then begin
+            ReservationEntry.Reset();
+            if ReservationEntry.FindLast() then
+                NextNo := ReservationEntry."Entry No." + 1
+            else
+                NextNo := 1;
+
+            ReservationEntry.Init();
+            ReservationEntry."Entry No." := NextNo;
+            ReservationEntry."Item No." := RecitemJnl."Item No.";
+            ReservationEntry."Variant Code" := RecitemJnl."Variant Code";
+            ReservationEntry."Location Code" := RecitemJnl."Location Code";
+            ReservationEntry.Validate("Quantity (Base)", -RecitemJnl."Quantity (Base)");
+            ReservationEntry."Reservation Status" := ReservationEntry."Reservation Status"::Prospect;
+            ReservationEntry."Source Type" := Database::"Item Journal Line";
+            ReservationEntry."Source Subtype" := ReservationEntry."Source Subtype"::"4";
+            ReservationEntry."Source ID" := RecitemJnl."Journal Template Name";
+            ReservationEntry."Source Batch Name" := RecitemJnl."Journal Batch Name";
+            ReservationEntry."Source Ref. No." := RecitemJnl."Line No.";
+            ReservationEntry."Qty. per Unit of Measure" := RecitemJnl."Qty. per Unit of Measure";
+            ReservationEntry.VALIDATE("Lot No.", RecitemJnl."Lot No.");
+            ReservationEntry.VALIDATE("New Lot No.", RecitemJnl."Lot No.");
+            ReservationEntry."Item Tracking" := ReservationEntry."Item Tracking"::"Lot No.";
+            ReservationEntry."Created By" := UserId;
+            ReservationEntry.Positive := false;
+            ReservationEntry."Appl.-to Item Entry" := RecitemJnl."Applies-to Entry";
+            ReservationEntry."Creation Date" := WorkDate();
+            ReservationEntry.Insert();
+        end;
     end;
 }

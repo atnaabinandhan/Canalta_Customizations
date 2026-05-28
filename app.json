@@ -2,7 +2,7 @@
   "id": "bec97a7c-936d-47d2-bc46-94ac7e698596",
   "name": "Canalta_Customizations",
   "publisher": "ATNA Technologies",
-  "version": "1.0.0.4",
+  "version": "1.0.0.6",
   "brief": "",
   "description": "",
   "privacyStatement": "",
@@ -22,7 +22,7 @@
       "name": "India Tax Base",
       "version":"27.4.45366.45675",
      "publisher":"Microsoft"
-      }   
+      }
   ],
   "screenshots": [],
   "platform": "1.0.0.0",
