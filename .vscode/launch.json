@@ -6,7 +6,7 @@
             "request": "launch",
             "type": "al",
             "environmentType": "Sandbox",
-            "environmentName": "Miraalloys_Dev",//"Miraalloys_Dev",//"Miraalloys_Sb",
+            "environmentName": "Miraalloys_UAT",//"Miraalloys_Dev",//"Miraalloys_Sb",
             "startupObjectId": 9301,
             "startupObjectType": "Page",
             "breakOnError": "All",

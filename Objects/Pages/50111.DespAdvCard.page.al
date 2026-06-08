@@ -110,6 +110,11 @@ page 50111 "Despatch Advice Card"
                                     repeat
                                         if DespatchAdvLines.Ready > DespatchAdvLines."O.A.Baln" then
                                             Error('O.A Balance Should not be greater than Ready Quantity for The Item: %1 Line: %2', DespatchAdvLines.Product, DespatchAdvLines."Line No.");
+
+                                        if DespatchAdvLines."Swaped Line" or DespatchAdvLines."Reversal Swap" then
+                                            if DespatchAdvLines.Ready > DespatchAdvLines."Swap Balance Qty" then
+                                                Error('Ready Quantity Should not be greater than Swap Balance Quantity for The Item: %1 Line: %2', DespatchAdvLines.Product, DespatchAdvLines."Line No.");
+
                                         DespatchAdvLines.Validate(Posted, true);
                                         JournalPosting(DespatchAdvLines);
                                         DespatchAdvLines.Modify();
@@ -253,7 +258,9 @@ page 50111 "Despatch Advice Card"
             RecitemJnl.Validate("New Bin Code", RecSalesOrd."Bin Code");
         RecitemJnl.Validate("Variant Code", RecProdOrd."Variant Code");
         // RecitemJnl.Validate("Lot No.", RecDisaptchline."Heat No.");
-        RecitemJnl.Validate("Lot No.", RecDisaptchline."Heat No.");
+        // RecitemJnl.Validate("Lot No.", RecDisaptchline."Heat No.");
+
+        RecitemJnl."Lot No." := RecDisaptchline."Heat No.";
 
         // RecitemJnl.Validate("New Lot No.", RecDisaptchline."Heat No.");
 
