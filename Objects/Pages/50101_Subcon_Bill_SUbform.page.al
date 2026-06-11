@@ -34,10 +34,16 @@ page 50101 "Subcontracting Bill Subform"
                         RecCapacityLedger.Reset();
                         if RecSubconBillHDR.Process <> '' then
                             RecCapacityLedger.SetRange("No.", RecSubconBillHDR.Process);
-                        if RecSubconBillHDR."Start Date" <> 0D then
-                            RecCapacityLedger.SetFilter("Posting Date", '>=%1', RecSubconBillHDR."Start Date");
-                        if RecSubconBillHDR."End Date" <> 0D then
-                            RecCapacityLedger.SetFilter("Posting Date", '<=%1', RecSubconBillHDR."End Date");
+                        if (RecSubconBillHDR."Start Date" <> 0D) and (RecSubconBillHDR."End Date" <> 0D) then begin
+                            RecCapacityLedger.SetFilter("Posting Date", '>=%1&<=%2', RecSubconBillHDR."Start Date", RecSubconBillHDR."End Date");
+
+                        end else begin
+                            if RecSubconBillHDR."Start Date" <> 0D then
+                                RecCapacityLedger.SetFilter("Posting Date", '>=%1', RecSubconBillHDR."Start Date");
+                            if RecSubconBillHDR."End Date" <> 0D then
+                                RecCapacityLedger.SetFilter("Posting Date", '<=%1', RecSubconBillHDR."End Date");
+                        end;
+                        RecCapacityLedger.SetRange("Special Req. Vendor No.", RecSubconBillHDR.Contractor);
                         if RecCapacityLedger.FindSet() then begin
                             PG_Capacity_Ledger.SetTableView(RecCapacityLedger);
                             PG_Capacity_Ledger.LookupMode(true);

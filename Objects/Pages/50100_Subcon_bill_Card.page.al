@@ -46,6 +46,16 @@ page 50100 "Subcontracting Bill Card"
                 {
                     ApplicationArea = All;
                     ToolTip = 'Specifies the contractor vendor.';
+
+                    trigger OnValidate()
+                    var
+                        RecSubconbillLine: Record "Subcontracting Bill Line";
+                    begin
+                        RecSubconbillLine.Reset();
+                        RecSubconbillLine.SetRange("Document No.", Rec."No.");
+                        if RecSubconbillLine.FindSet() then
+                            Error('Subcontracting Bill Line Exist for the document; So the action restricted');
+                    end;
                 }
                 field("Contractor Name"; Rec."Contractor Name")
                 {
