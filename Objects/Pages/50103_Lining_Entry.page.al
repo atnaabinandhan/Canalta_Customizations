@@ -72,9 +72,24 @@ page 50103 "AT Lining Entry Page"
                 var
                     RoutingLine: Record "Routing Line";
                     RoutingLinesList: Page "Routing Lines";
+                    RecRoutLine: Record "Routing Line";
+                    RecWorkcenter: Record "Work Center";
                 begin
-                    if Page.RunModal(Page::"Routing Lines Selection", RoutingLine) = Action::LookupOK then begin
-                        Rec.Validate("Routing No.", RoutingLine."Routing No.");
+                    RecRoutLine.Reset();
+                    RecRoutLine.SetRange(Type, RecRoutLine.Type::"Work Center");
+                    if RecRoutLine.FindSet() then begin
+                        repeat
+                            RecWorkcenter.Reset();
+                            RecWorkcenter.SetRange("No.", RecRoutLine."No.");
+                            if RecWorkcenter.FindSet() then
+                                if RecWorkcenter."Work Center Group Code" = 'MEL' then
+                                    RecRoutLine.Mark(true)
+                        until RecRoutLine.Next() = 0;
+                        RecRoutLine.MarkedOnly(true);
+                    end;
+
+                    if Page.RunModal(Page::"Routing Lines Selection", RecRoutLine) = Action::LookupOK then begin
+                        Rec.Validate("Routing No.", RecRoutLine."Routing No.");
                         //  Rec."Routing No." := RoutingLine."No.";
                         CurrPage.Update(true);
                         // Message('Routing No. %1 selected.', Rec."Routing No.");

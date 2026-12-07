@@ -235,8 +235,8 @@ page 50112 "Despatch Advice Subform"
 
     var
         RecSwapedOrder: Record "AT Sales Oder Swap";
-        RecSwapedOrder1: Record "AT Sales Oder Swap";
-        recswapedOrder2: Record "AT Sales Oder Swap";
+        RecSwapedOrder1: Record "AT Sales Oder Swap" temporary;
+        recswapedOrder2: Record "AT Sales Oder Swap" temporary;
         Pg_SwapedOrder: page "AT Sales Ord Swap Records";
     begin
         RecSwapedOrder.Reset();
@@ -245,12 +245,15 @@ page 50112 "Despatch Advice Subform"
         RecSwapedOrder.SetRange(Swaped, false);
         if RecSwapedOrder.FindSet() then begin
             repeat
-                RecSwapedOrder1."Sr No." := RecSwapedOrder."Sr No.";
-                if RecSwapedOrder1.find('=') then
-                    RecSwapedOrder1.Mark(true);
+                // RecSwapedOrder1."Sr No." := RecSwapedOrder."Sr No.";
+                // if RecSwapedOrder1.find('=') then begin
+                //     // RecSwapedOrder1.Mark(true);
+                RecSwapedOrder1 := RecSwapedOrder;
+                RecSwapedOrder1.Insert();
+            // end;
 
             until RecSwapedOrder.Next() = 0;
-            RecSwapedOrder1.MarkedOnly(true);
+            // RecSwapedOrder1.MarkedOnly(true);
         end;
 
         RecSwapedOrder.Reset();
@@ -259,11 +262,14 @@ page 50112 "Despatch Advice Subform"
         RecSwapedOrder.SetRange("Reverse Swaped", false);
         if RecSwapedOrder.FindSet() then begin
             repeat
-                RecSwapedOrder2."Sr No." := RecSwapedOrder."Sr No.";
-                if recswapedOrder2.find('=') then
-                    recswapedOrder2.Mark(true);
+                // RecSwapedOrder2."Sr No." := RecSwapedOrder."Sr No.";
+                // if recswapedOrder2.find('=') then
+                //     recswapedOrder2.Mark(true);
+
+                RecSwapedOrder2 := RecSwapedOrder;
+                RecSwapedOrder2.Insert();
             until recswapedOrder2.Next() = 0;
-            recswapedOrder2.MarkedOnly(true);
+            // recswapedOrder2.MarkedOnly(true);
         end;
 
         if RecSwapedOrder1.FindSet() then;

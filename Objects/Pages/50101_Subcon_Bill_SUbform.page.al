@@ -16,6 +16,17 @@ page 50101 "Subcontracting Bill Subform"
                 {
                     ApplicationArea = All;
                     ToolTip = 'Specifies the product code.';
+
+                    trigger OnValidate()
+                    var
+                        RecSubcon: Record "Subcontracting Bill Line";
+                    begin
+                        RecSubcon.SetRange("Entry No.", Rec."Entry No.");
+                        RecSubcon.SetRange(Posted, true);
+                        if RecSubcon.FindSet() then
+                            Error('Subcontracting Bill has already prossed for the entry Posted Document No.: %1, Line No.: %2', RecSubcon."Document No.", RecSubcon."Line No.");
+                    end;
+
                     trigger OnAssistEdit()
                     var
                         RecCapacityLedger: Record "Capacity Ledger Entry";
@@ -29,6 +40,7 @@ page 50101 "Subcontracting Bill Subform"
                         Recsalesline: Record "Sales Line";
                         RecSalesHeader: Record "Sales Header";
                         LineNo: Integer;
+                        RecSubcon: Record "Subcontracting Bill Line";
                     begin
                         if RecSubconBillHDR.Get(Rec."Document No.") then;
                         RecCapacityLedger.Reset();
@@ -49,6 +61,11 @@ page 50101 "Subcontracting Bill Subform"
                             PG_Capacity_Ledger.LookupMode(true);
 
                             if PG_Capacity_Ledger.RunModal() = Action::LookupOK then begin
+                                RecSubcon.Reset();
+                                RecSubcon.SetRange("Entry No.", RecCapacityLedger."Entry No.");
+                                RecSubcon.SetRange(Posted, true);
+                                if RecSubcon.FindSet() then
+                                    Error('Subcontracting Bill has already prossed for the entry. Posted Document No.: %1, Line No.: %2', RecSubcon."Document No.", RecSubcon."Line No.");
 
                                 if Rec."Line No." = 0 then begin
                                     RecPostedSubconLine.Reset();

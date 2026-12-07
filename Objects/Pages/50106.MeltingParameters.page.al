@@ -1,7 +1,7 @@
 page 50106 "AT Melting parameters"
 {
     PageType = Card;
-    // ApplicationArea = All;
+    //ApplicationArea = All;
     UsageCategory = Administration;
     SourceTable = "AT Melting Parameters";
     Caption = 'Melting Parameters';
@@ -170,20 +170,20 @@ page 50106 "AT Melting parameters"
         }
     }
 
-    actions
-    {
-        area(Processing)
-        {
-            action(ActionName)
-            {
+    // actions
+    // {
+    //     area(Processing)
+    //     {
+    //         action(ActionName)
+    //         {
 
-                trigger OnAction()
-                begin
+    //             trigger OnAction()
+    //             begin
 
-                end;
-            }
-        }
-    }
+    //             end;
+    //         }
+    //     }
+    // }
 
     var
     // Initial: Time;

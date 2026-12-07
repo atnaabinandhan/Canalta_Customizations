@@ -4,9 +4,6 @@ page 50100 "Subcontracting Bill Card"
     PageType = Document;
     SourceTable = "Subcontracting Bill Header";
 
-
-
-
     layout
     {
         area(content)
@@ -134,6 +131,12 @@ page 50100 "Subcontracting Bill Card"
             // }
         }
     }
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+
+    begin
+        V_Editable := true;
+    end;
 
     trigger OnAfterGetRecord()
     begin

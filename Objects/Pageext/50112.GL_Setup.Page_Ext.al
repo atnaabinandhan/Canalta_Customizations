@@ -4,6 +4,7 @@ pageextension 50148 "AT GL Setup" extends "General Ledger Setup"
     {
         addlast(General)
         {
+
             field("AT Dispatch Template "; Rec."AT Dispatch Template")
             {
                 ApplicationArea = all;
@@ -12,6 +13,19 @@ pageextension 50148 "AT GL Setup" extends "General Ledger Setup"
             {
                 ApplicationArea = all;
             }
+            group("Fast Delivery Note")
+            {
+                field("Delivery Note No.Series"; Rec."Delivery Note No.Series")
+                {
+                    ApplicationArea = All;
+                }
+
+                field("Department Dimension"; Rec."Department Dimension")
+                {
+                    ApplicationArea = All;
+                }
+            }
         }
+
     }
 }

@@ -2,7 +2,7 @@
   "id": "bec97a7c-936d-47d2-bc46-94ac7e698596",
   "name": "Canalta_Customizations",
   "publisher": "ATNA Technologies",
-  "version": "1.0.0.12",
+  "version": "1.0.0.14",
   "brief": "",
   "description": "",
   "privacyStatement": "",
@@ -22,6 +22,18 @@
       "name": "India Tax Base",
       "version":"27.4.45366.45675",
      "publisher":"Microsoft"
+      },
+      {
+        "id": "2dc39818-e0f0-42b6-99eb-ba29dc5f4102",
+        "name": "India Gate Entry",
+        "version": "1.0.0.0",
+        "publisher": "Microsoft"
+      },
+      {
+        "id": "db643212-b7fb-4dd4-b5a8-cb44ac714461",
+        "name": "India GST",
+        "version": "28.4.53241.53989",
+        "publisher": "Microsoft"
       }
   ],
   "screenshots": [],

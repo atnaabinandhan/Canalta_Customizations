@@ -2,6 +2,10 @@ pageextension 50115 CompanyInfoPageExt extends "Company Information"
 {
     layout
     {
+        addafter(Name)
+        {
+            field("Name 2"; Rec."Name 2") { ApplicationArea = all; }
+        }
         addafter("P.A.N. No.")
         {
             field("CIN"; Rec."CIN")

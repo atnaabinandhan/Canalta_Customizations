@@ -6,7 +6,6 @@ page 50102 "Subcontracting Bill List"
     CardPageId = "Subcontracting Bill Card";
     UsageCategory = Lists;
     ApplicationArea = All;
-    Editable = false;
     SourceTableView = where(Posted = const(false));
 
     layout
