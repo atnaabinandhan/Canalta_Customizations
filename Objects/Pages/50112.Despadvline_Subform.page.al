@@ -33,6 +33,8 @@ page 50112 "Despatch Advice Subform"
                         Pg_Ile: page "Item Ledger Entries";
                         RecILE_Temp: Record "Item Ledger Entry" temporary;
                         RecItem: Record Item;
+                        RecNCR: Record "NCR Header";
+                        RecATQCLine: Record "AT/QC Line";
                     begin
                         if RecDespatchHDR.Get(Rec."Document No.") then;
                         RecsalesLine.Reset();
@@ -79,6 +81,42 @@ page 50112 "Despatch Advice Subform"
                         if Pg_Ile.RunModal() = Action::LookupOK then begin
                             Pg_Ile.GetRecord(RecIle);
 
+                            // RecNCR.Reset();
+                            // RecNCR.SetRange("Heat No.", RecIle."Lot No.");
+                            // RecNCR.SetRange("Item No.", RecIle."Item No.");
+                            // if not RecNCR.FindSet() then
+                            //     Error('NCR Record was not found for the ILE')
+                            // else
+                            //     if RecNCR."NCR Action" <> RecNCR."NCR Action"::Closed then
+                            //         Error('NCR Action dhould be closed. NCR Document No. : %1', RecNCR."Document No.");
+
+                            // Check QC Order rejection quantity
+                            RecATQCLine.Reset();
+                            RecATQCLine.SetRange("Lot No.", RecIle."Lot No.");
+                            RecATQCLine.SetRange("Item No.", RecIle."Item No.");
+
+                            if RecATQCLine.FindSet() then
+                                repeat
+                                    if RecATQCLine."Reject Quantity" > 0 then begin
+
+                                        // Check whether NCR is created
+                                        RecNCR.Reset();
+                                        RecNCR.SetRange("Heat No.", RecIle."Lot No.");
+                                        RecNCR.SetRange("Item No.", RecIle."Item No.");
+
+                                        if not RecNCR.FindFirst() then
+                                            Error('NCR Record was not found for the ILE')
+                                        else
+                                            if RecNCR."NCR Action" <> RecNCR."NCR Action"::Closed then
+                                                Error(
+                                                    'NCR Action should be closed. NCR Document No. : %1',
+                                                    RecNCR."Document No."
+                                                );
+                                    end;
+                                until RecATQCLine.Next() = 0;
+
+
+
                             Rec.Validate("Heat No.", RecIle."Lot No.");
                             Rec.Validate("Prod. Ord No.", RecIle."Document No.");
                             // Rec."Prod. Ord Line No." := RecIle."Document Line No.";
@@ -109,14 +147,15 @@ page 50112 "Despatch Advice Subform"
                             RecPostDespatch.Reset();
                             RecPostDespatch.SetRange("Prod. Ord No.", Rec."Prod. Ord No.");
                             RecPostDespatch.SetRange("Prod. Ord Line No.", Rec."Prod. Ord Line No.");
-                            RecPostDespatch.SetRange(posted, false);
+                            RecPostDespatch.SetRange(posted, true);
                             if RecPostDespatch.FindSet() then begin
                                 RecPostDespatch.CalcSums(Ready);
                                 RecPostDespatch.CalcSums(Rejection);
                             end;
 
                             // Rec."O.A.Baln" := Rec.Pour - (RecPostDespatch.Ready + RecPostDespatch.Rejection); new logic 
-                            Rec."O.A.Baln" := RecsalesLine."Outstanding Quantity" - (RecPostDespatch.Ready + RecPostDespatch.Rejection);
+
+
                             RecsalesLine.Reset();
                             RecsalesLine.SetRange("Document No.", RecProdOrd1."Sales Order No.");
                             RecsalesLine.SetRange("Line No.", RecProdOrd1."Sales Order Line No.");
@@ -126,10 +165,17 @@ page 50112 "Despatch Advice Subform"
                                 end;
                                 Rec.Validate("O.A Sl", RecsalesLine."PO S.No.");
                             end;
+                            Rec."O.A.Baln" := RecsalesLine."Outstanding Quantity" - (RecPostDespatch.Ready + RecPostDespatch.Rejection);
                             rec.Validate("Sales Order No.", RecsalesLine."Document No.");
                             rec.Validate("Sales Order Line No.", RecsalesLine."Line No.");
+                            Rec.Validate(Despatched, RecPostDespatch.Ready);
+
+                            RecItem.Reset();
+                            if RecItem.Get(rec.Product) then
+                                rec.Validate("Desp wt.kg", RecItem."Net Weight");
 
                             SwapsalesordCheck(rec);
+                            DeleteSplReq(rec, xRec);
 
 
                             //    Rec.Modify();
@@ -220,15 +266,44 @@ page 50112 "Despatch Advice Subform"
                     ApplicationArea = All;
                     ToolTip = 'Specifies the LC number.';
                 }
+                field("Prod. Ord No."; Rec."Prod. Ord No.")
+                {
+                    ApplicationArea = all;
+
+                }
             }
 
         }
 
 
     }
+    actions
+    {
+        area(Processing)
+        {
+            action("Special Requirements")
+            {
+                ApplicationArea = All;
+                Caption = 'Special Requirements';
+                Image = ViewDetails;
+                ToolTip = 'View or add the despatch special requirements for the selected line.';
+                RunObject = page "AT Despatch Spl. Req. List";
+                RunPageLink = "Document No." = field("Document No."),
+                              "Document Line No." = field("Line No."),
+                              "Heat No." = field("Heat No."),
+                              "Prod Ord No." = field("Prod. Ord No."),
+                              "Prod. Ord Line No." = field("Prod. Ord Line No.");
+            }
+        }
+    }
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     begin
         Rec."Document Type" := Rec."Document Type"::"Despatch Advice";
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        DeleteSplReq(Rec);
     end;
 
     local procedure SwapsalesordCheck(var DespatchLine: Record "Despatch Advice Lines");
@@ -326,7 +401,27 @@ page 50112 "Despatch Advice Subform"
         end;
     end;
 
+    local procedure DeleteSplReq(var RecDespatchLine: Record "Despatch Advice Lines"; OldDespatchLine: Record "Despatch Advice Lines")
+    var
+        RecDespatchSPLReq: Record "AT desptach spl. requirments";
+    begin
+        RecDespatchSPLReq.SetRange("Heat No.", OldDespatchLine."Heat No.");
+        RecDespatchSPLReq.SetRange("Document No.", OldDespatchLine."Document No.");
+        RecDespatchSPLReq.SetRange("Document Line No.", OldDespatchLine."Line No.");
+        if RecDespatchSPLReq.FindSet() then
+            RecDespatchSPLReq.DeleteAll(true);
+    end;
 
+    local procedure DeleteSplReq(var RecDespatchLine: Record "Despatch Advice Lines")
+    var
+        RecDespatchSPLReq: Record "AT desptach spl. requirments";
+    begin
+        RecDespatchSPLReq.SetRange("Heat No.", RecDespatchLine."Heat No.");
+        RecDespatchSPLReq.SetRange("Document No.", RecDespatchLine."Document No.");
+        RecDespatchSPLReq.SetRange("Document Line No.", RecDespatchLine."Line No.");
+        if RecDespatchSPLReq.FindSet() then
+            RecDespatchSPLReq.DeleteAll(true);
+    end;
 
     var
         V_post: Boolean;

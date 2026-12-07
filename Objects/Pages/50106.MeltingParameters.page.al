@@ -1,12 +1,13 @@
 page 50106 "AT Melting parameters"
 {
-    PageType = Card;
+    PageType = Document;
     //ApplicationArea = All;
     UsageCategory = Administration;
     SourceTable = "AT Melting Parameters";
     Caption = 'Melting Parameters';
     InsertAllowed = false;
     DeleteAllowed = false;
+    Editable = true;
     layout
     {
         area(Content)

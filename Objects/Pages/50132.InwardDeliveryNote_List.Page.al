@@ -6,7 +6,7 @@ page 50132 "Inward Delivery Note List"
     SourceTable = "Delivery Note Header";
     CardPageId = "Inward Delivery Note Card";
     Caption = 'Inward Delivery Notes';
-    SourceTableView = where("Document Type" = const(Inward));
+    SourceTableView = where("Document Type" = const(Inward), Posted = const(false));
 
 
     layout

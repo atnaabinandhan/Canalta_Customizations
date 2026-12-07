@@ -2,7 +2,7 @@
   "id": "bec97a7c-936d-47d2-bc46-94ac7e698596",
   "name": "Canalta_Customizations",
   "publisher": "ATNA Technologies",
-  "version": "1.0.0.14",
+  "version": "1.0.0.15",
   "brief": "",
   "description": "",
   "privacyStatement": "",
@@ -14,7 +14,7 @@
     {
       "id" : "0c02119f-593f-4c48-be4f-ffbd9bbc0500",
       "name": "Canalta Planning",
-      "version":"1.0.0.0",
+      "version":"1.0.0.16",
      "publisher":"Atna Technologies"
       },
       {
@@ -34,6 +34,18 @@
         "name": "India GST",
         "version": "28.4.53241.53989",
         "publisher": "Microsoft"
+      },
+      {
+        "id": "bc7b3891-f61b-4883-bbb3-384cdef88bec",
+        "name": "Quality Management",
+        "version": "1.0.0.0",
+        "publisher": "Microsoft"
+      },
+      {
+        "id": "4e50bb8f-4c08-49f5-b20c-ef6807d436a5",
+        "name": "Atna QC Management",
+        "version": "1.0.0.16",
+        "publisher": "Atna Technologies"
       }
   ],
   "screenshots": [],

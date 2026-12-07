@@ -138,13 +138,19 @@ table 50103 "AT Melting Parameters"
         {
             Caption = 'Total Consumption (kgs) x 2.2';
         }
+        field(73; "Document Line No."; Integer)
+        {
+            DataClassification = ToBeClassified;
+        }
     }
 
     keys
     {
-        key(PK; "Journal Template Name", "Journal Batch Name", "Document No")
+
+        key(PK; "Document No", "Document Line No.")
         {
             Clustered = true;
         }
+
     }
 }

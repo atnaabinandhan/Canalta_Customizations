@@ -4,6 +4,7 @@ page 50129 "Inward Delivery Note Card"
     ApplicationArea = All;
     UsageCategory = Documents;
     SourceTable = "Delivery Note Header";
+    SourceTableView = where(Posted = const(false));
     Caption = 'Inward Delivery Note';
 
 
@@ -29,29 +30,10 @@ page 50129 "Inward Delivery Note Card"
                 field("Dept Code"; Rec."Dept Code")
                 {
                     ApplicationArea = All;
-                    trigger OnLookup(var Text: Text): Boolean
-                    var
-                        SelectedCode: Code[20];
-                    begin
-                        if LookupDepartment(SelectedCode) then begin
-                            Text := SelectedCode;
-                            exit(true);
-                        end;
-                        exit(false);
-                    end;
-
-                    trigger OnValidate()
-                    begin
-
-                        UpdateDeptName();
-                        ValidateDepartmentCode();
-                    end;
                 }
-
-                field("Dept Name"; DeptNameTxt)
+                field("Dept Name"; Rec."Dept Name")
                 {
-                    ApplicationArea = All;
-                    Editable = false;
+                    ApplicationArea = all;
                 }
 
                 field("SCode"; Rec."Supplier Code")
@@ -91,104 +73,301 @@ page 50129 "Inward Delivery Note Card"
                     ApplicationArea = All;
                 }
 
-
             }
-            part(DeliveryLines; "Delivery Note Lines")
+            part("Delivery Lines"; "Inward Delivery Note Lines")
             {
                 ApplicationArea = All;
                 Caption = 'Delivery Note Lines';
-
-                SubPageLink = "Document No." = field("No.");
+                SubPageLink = "Document Type" = field("Document Type"), "Document No." = field("No.");
             }
         }
     }
-    trigger OnNewRecord(BelowxRec: Boolean)
-    begin
-        Rec."Document Type" := Rec."Document Type"::Inward;
 
-    end;
+    actions
+    {
+        area(Processing)
+        {
+            action(ReturnableOutwardLines)
+            {
+                ApplicationArea = All;
+                Caption = 'Get Returnable Outward Lines';
+                ToolTip = 'Opens the outward delivery note lines of this supplier that are marked as returnable, and copies the selected lines into the inward delivery note.';
+                Image = GetLines;
+                Promoted = true;
+                PromotedCategory = Process;
+                PromotedIsBig = true;
 
-    trigger OnAfterGetRecord()
-    begin
-        UpdateDeptName();
-    end;
+                trigger OnAction()
+                begin
+                    GetReturnableOutwardLines();
+                end;
+            }
+            action(Post)
+            {
+                ApplicationArea = All;
+                Caption = 'Post';
+                ToolTip = 'Posts the inward delivery note.';
+                Image = Post;
+                Promoted = true;
+                PromotedCategory = Process;
+                PromotedIsBig = true;
 
+                trigger OnAction()
+                var
+                    RecDeliveryLine: Record "Delivery Note Line";
+                begin
+                    if Rec.Posted then
+                        Error('This document is already posted.');
 
-    local procedure LookupDepartment(var SelectedCode: Code[20]): Boolean
+                    Rec.TestField("Supplier Code");
+
+                    RecDeliveryLine.SetRange("Document Type", Rec."Document Type");
+                    RecDeliveryLine.SetRange("Document No.", Rec."No.");
+                    if RecDeliveryLine.FindSet() then begin
+                        RecDeliveryLine.CalcSums("Receivable Qty");
+                        if RecDeliveryLine."Receivable Qty" <= 0 then
+                            Error('There is nothing to post');
+                    end else
+                        Error('there is nothing to post');
+
+                    if Confirm('Do you want to post inward delivery note %1?', true, Rec."No.") then begin
+                        Rec.Posted := true;
+                        if Rec.Modify(true) then begin
+                            RecDeliveryLine.ModifyAll(Posted, true);
+                        end;
+                        Message('Inward delivery note %1 has been posted.', Rec."No.");
+                        CurrPage.Update();
+                    end;
+                end;
+            }
+        }
+    }
+
+    local procedure GetReturnableOutwardLines()
     var
-        GLSetup: Record "General Ledger Setup";
-        DimValue: Record "Dimension Value";
-        DimValuePage: Page "Dimension Values";
+        OutwardHeader: Record "Delivery Note Header";
+        OutwardLine: Record "Delivery Note Line";
+        OutwardLine1: Record "Delivery Note Line" temporary;
+        SelectedLine: Record "Delivery Note Line";
+        NewInwardLine: Record "Delivery Note Line";
+        OutwardLinesPage: Page "Outward Returnable Lines";
+        InwardLine_1: Record "Delivery Note Line";
+        DocNoFilter: TextBuilder;
+        NextLineNo: Integer;
+        AddedCount: Integer;
+        PosINwardDeliveryLine: Record "Delivery Note Line";
+        PosINwardHDR: Record "Delivery Note Header";
     begin
-        GLSetup.Get();
+        Rec.TestField("No.");
+        Rec.TestField("Supplier Code");
+        if Rec.Posted then
+            Error('This document is already posted.');
 
-        if GLSetup."Department Dimension" = '' then
-            Error('Department Dimension is not configured in General Ledger Setup.');
+        OutwardHeader.SetRange("Document Type", OutwardHeader."Document Type"::Outward);
+        OutwardHeader.SetRange("Supplier Code", Rec."Supplier Code");
+        OutwardHeader.SetRange(Posted, true);
+        if OutwardHeader.FindSet() then
+            repeat
+                if DocNoFilter.Length() > 0 then
+                    DocNoFilter.Append('|');
+                DocNoFilter.Append(OutwardHeader."No.");
+            until OutwardHeader.Next() = 0;
 
-        DimValue.Reset();
-        DimValue.SetRange("Dimension Code", GLSetup."Department Dimension");
+        if DocNoFilter.Length() = 0 then
+            Error('No outward delivery notes exist for supplier %1.', Rec."Supplier Code");
 
-        DimValuePage.SetTableView(DimValue);
-        DimValuePage.LookupMode(true);
+        OutwardLine.SetRange("Document Type", OutwardLine."Document Type"::Outward);
+        OutwardLine.SetFilter("Document No.", DocNoFilter.ToText());
+        OutwardLine.SetRange(Status, OutwardLine.Status::Returnable);
+        if OutwardLine.IsEmpty() then
+            Error('There are no returnable outward delivery lines for supplier %1.', Rec."Supplier Code");
+        repeat
+            PosINwardDeliveryLine.Reset();
+            PosINwardDeliveryLine.SetRange("Source Document", PosINwardDeliveryLine."Source Document"::Outward);
+            PosINwardDeliveryLine.SetRange("Source Document No.", OutwardLine."Document No.");
+            PosINwardDeliveryLine.SetRange("Source Document Line No.", OutwardLine."Line No.");
+            PosINwardDeliveryLine.SetRange(Posted, true);
+            if PosINwardDeliveryLine.FindSet() then begin
+                PosINwardDeliveryLine.CalcSums("Receivable Qty");
+                if PosINwardDeliveryLine."Receivable Qty" < OutwardLine.Quantity then begin
+                    OutwardLine1 := OutwardLine;
+                    OutwardLine1.Insert();
+                end;
+            end else
+                if OutwardLine.Posted then begin
+                    OutwardLine1 := OutwardLine;
+                    OutwardLine1.Insert();
+                end;
+        until OutwardLine.Next() = 0;
 
-        if DimValuePage.RunModal() = Action::LookupOK then begin
-            DimValuePage.GetRecord(DimValue);
-            SelectedCode := DimValue.Code;
-            exit(true);
+
+        // OutwardLine1.MarkedOnly := true;
+        // Message('%1', OutwardLine1.Count);
+        OutwardLine.Reset();
+        if OutwardLine1.FindSet() then begin
+            repeat
+                OutwardLine."Document No." := OutwardLine1."Document No.";
+                OutwardLine."Line No." := OutwardLine1."Line No.";
+                if OutwardLine.Find() then
+                    OutwardLine.Mark(true);
+            until OutwardLine1.Next() = 0;
         end;
+        OutwardLine.MarkedOnly := true;
 
-        exit(false);
+        OutwardLinesPage.SetTableView(OutwardLine);
+        OutwardLinesPage.LookupMode(true);
+        if OutwardLinesPage.RunModal() <> Action::LookupOK then
+            exit;
+
+        OutwardLinesPage.SetSelectionFilter(SelectedLine);
+        if not SelectedLine.FindSet() then
+            exit;
+
+        NewInwardLine.SetRange("Document Type", Rec."Document Type"::Inward);
+        NewInwardLine.SetRange("Document No.", Rec."No.");
+        if NewInwardLine.FindLast() then
+            NextLineNo := NewInwardLine."Line No." + 10000
+        else
+            NextLineNo := 10000;
+
+        repeat
+            InwardLine_1.Reset();
+            InwardLine_1.SetRange("Source Document", InwardLine_1."Source Document"::Outward);
+            InwardLine_1.SetRange("Source Document No.", SelectedLine."Document No.");
+            InwardLine_1.SetRange("Source Document Line No.", SelectedLine."Line No.");
+            InwardLine_1.SetRange(Posted, false);
+            if not InwardLine_1.FindSet() then begin
+
+                Clear(PosINwardDeliveryLine);
+                PosINwardDeliveryLine.Reset();
+                PosINwardDeliveryLine.SetRange("Source Document", PosINwardDeliveryLine."Source Document"::Outward);
+                PosINwardDeliveryLine.SetRange("Source Document No.", SelectedLine."Document No.");
+                PosINwardDeliveryLine.SetRange("Source Document Line No.", SelectedLine."Line No.");
+                PosINwardDeliveryLine.SetRange(Posted, true);
+                if PosINwardDeliveryLine.FindSet() then
+                    PosINwardDeliveryLine.CalcSums("Receivable Qty");
+
+                NewInwardLine.Init();
+                NewInwardLine."Document Type" := Rec."Document Type"::Inward;
+                NewInwardLine."Document No." := Rec."No.";
+                NewInwardLine."Line No." := NextLineNo;
+                NewInwardLine."Item Code" := SelectedLine."Item Code";
+                NewInwardLine."Item Name" := SelectedLine."Item Name";
+                NewInwardLine."HSN Code" := SelectedLine."HSN Code";
+                NewInwardLine."Heat No." := SelectedLine."Heat No.";
+                NewInwardLine.Quantity := SelectedLine.Quantity;
+                NewInwardLine.Unit := SelectedLine.Unit;
+                NewInwardLine.Status := SelectedLine.Status;
+                NewInwardLine."Receivable Qty" := SelectedLine.Quantity - PosINwardDeliveryLine."Receivable Qty";
+                NewInwardLine.Value := SelectedLine.Value;
+                NewInwardLine.Remarks := SelectedLine.Remarks;
+                NewInwardLine."Source Document" := SelectedLine."Document Type"::Outward;
+                NewInwardLine."Source Document No." := SelectedLine."Document No.";
+                NewInwardLine."Source Document Line No." := SelectedLine."Line No.";
+                NewInwardLine."Available QTY" := SelectedLine.Quantity - PosINwardDeliveryLine."Receivable Qty";
+                NewInwardLine.Insert();
+                NextLineNo += 10000;
+                AddedCount += 1;
+            end;
+        until SelectedLine.Next() = 0;
+
+        CurrPage.Update(false);
+        Message('%1 returnable line(s) added to inward delivery note %2.', AddedCount, Rec."No.");
     end;
 
-
-    local procedure UpdateDeptName()
+    trigger OnNewRecord(BelowxRec: Boolean)
     var
-        GLSetup: Record "General Ledger Setup";
-        DimValue: Record "Dimension Value";
+        RecGL_Setup: Record "General Ledger Setup";
+        NoSeries: Codeunit "No. Series";
     begin
-        DeptNameTxt := '';
+        RecGL_Setup.get();
+        Rec."Document Type" := Rec."Document Type"::Inward;
+        Rec."No." := NoSeries.GetNextNo(RecGL_Setup."Inward Delivery Note Nos");
 
-        if Rec."Dept Code" = '' then
-            exit;
 
-        GLSetup.Get();
-        if GLSetup."Department Dimension" = '' then
-            exit;
-
-        if DimValue.Get(GLSetup."Department Dimension", Rec."Dept Code") then
-            DeptNameTxt := DimValue.Name;
     end;
 
-    local procedure ValidateDepartmentCode()
-    var
-        GLSetup: Record "General Ledger Setup";
-        DimValue: Record "Dimension Value";
-    begin
-        if Rec."Dept Code" = '' then
-            exit;
+    // trigger OnAfterGetRecord()
+    // begin
+    //     UpdateDeptName();
+    // end;
 
-        GLSetup.Get();
 
-        if GLSetup."Department Dimension" = '' then
-            Error('Department Dimension is not configured in General Ledger Setup.');
+    // local procedure LookupDepartment(var SelectedCode: Code[20]): Boolean
+    // var
+    //     GLSetup: Record "General Ledger Setup";
+    //     DimValue: Record "Dimension Value";
+    //     DimValuePage: Page "Dimension Values";
+    // begin
+    //     GLSetup.Get();
 
-        DimValue.Reset();
-        DimValue.SetRange(
-            "Dimension Code",
-            GLSetup."Department Dimension");
+    //     if GLSetup."Department Dimension" = '' then
+    //         Error('Department Dimension is not configured in General Ledger Setup.');
 
-        DimValue.SetRange(
-            Code,
-            Rec."Dept Code");
+    //     DimValue.Reset();
+    //     DimValue.SetRange("Dimension Code", GLSetup."Department Dimension");
 
-        if not DimValue.FindFirst() then
-            Error(
-                'Department Code %1 does not exist in Dimension %2.',
-                Rec."Dept Code",
-                GLSetup."Department Dimension");
-    end;
+    //     DimValuePage.SetTableView(DimValue);
+    //     DimValuePage.LookupMode(true);
 
-    var
-        DeptNameTxt: Text;
+    //     if DimValuePage.RunModal() = Action::LookupOK then begin
+    //         DimValuePage.GetRecord(DimValue);
+    //         SelectedCode := DimValue.Code;
+    //         exit(true);
+    //     end;
+
+    //     exit(false);
+    // end;
+
+
+    // local procedure UpdateDeptName()
+    // var
+    //     GLSetup: Record "General Ledger Setup";
+    //     DimValue: Record "Dimension Value";
+    // begin
+    //     DeptNameTxt := '';
+
+    //     if Rec."Dept Code" = '' then
+    //         exit;
+
+    //     GLSetup.Get();
+    //     if GLSetup."Department Dimension" = '' then
+    //         exit;
+
+    //     if DimValue.Get(GLSetup."Department Dimension", Rec."Dept Code") then
+    //         DeptNameTxt := DimValue.Name;
+    // end;
+
+    // local procedure ValidateDepartmentCode()
+    // var
+    //     GLSetup: Record "General Ledger Setup";
+    //     DimValue: Record "Dimension Value";
+    // begin
+    //     if Rec."Dept Code" = '' then
+    //         exit;
+
+    //     GLSetup.Get();
+
+    //     if GLSetup."Department Dimension" = '' then
+    //         Error('Department Dimension is not configured in General Ledger Setup.');
+
+    //     DimValue.Reset();
+    //     DimValue.SetRange(
+    //         "Dimension Code",
+    //         GLSetup."Department Dimension");
+
+    //     DimValue.SetRange(
+    //         Code,
+    //         Rec."Dept Code");
+
+    //     if not DimValue.FindFirst() then
+    //         Error(
+    //             'Department Code %1 does not exist in Dimension %2.',
+    //             Rec."Dept Code",
+    //             GLSetup."Department Dimension");
+    // end;
+
+    // var
+    //     DeptNameTxt: Text;
 
 }

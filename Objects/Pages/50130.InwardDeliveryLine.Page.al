@@ -1,9 +1,9 @@
-page 50130 " InwardDelivery Note Lines"
+page 50130 "Inward Delivery Note Lines"
 {
     PageType = ListPart;
     SourceTable = "Delivery Note Line";
     Caption = 'Inward Delivery Note Lines';
-    AutoSplitKey = true;
+    // AutoSplitKey = true;
 
     layout
     {
@@ -15,6 +15,7 @@ page 50130 " InwardDelivery Note Lines"
                 field("Item Code"; Rec."Item Code")
                 {
                     ApplicationArea = All;
+                    Editable = false;
                 }
 
                 field("Item Name"; Rec."Item Name")
@@ -32,6 +33,7 @@ page 50130 " InwardDelivery Note Lines"
                 field("Heat No."; Rec."Heat No.")
                 {
                     ApplicationArea = All;
+                    Editable = false;
                 }
 
                 field(Quantity; Rec.Quantity)
@@ -48,11 +50,21 @@ page 50130 " InwardDelivery Note Lines"
                 field(Status; Rec.Status)
                 {
                     ApplicationArea = All;
+                    Visible = false;
                 }
 
                 field("Receivable Qty"; Rec."Receivable Qty")
                 {
                     ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        if Rec."Receivable Qty" < 0 then
+                            Error('Quantity Should not be negative');
+
+                        if Rec."Receivable Qty" > Rec."Available QTY" then
+                            Error('Receivable Quantity Should not be more than %1 Quantity', rec."Available QTY");
+                    end;
                 }
 
                 field(Value; Rec.Value)
@@ -65,16 +77,14 @@ page 50130 " InwardDelivery Note Lines"
                     ApplicationArea = All;
                 }
 
-                field(Send; Rec.Send)
-                {
-                    ApplicationArea = All;
-                }
 
-                field(Receive; Rec.Receive)
-                {
-                    ApplicationArea = All;
-                }
             }
         }
     }
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+
+    begin
+        Rec.TestField(Rec."Item Code");
+    end;
 }

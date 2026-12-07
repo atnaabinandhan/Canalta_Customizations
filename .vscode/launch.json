@@ -7,13 +7,13 @@
             "type": "al",
             "environmentType": "Sandbox",
             "environmentName": "Miraalloys_Dev",//"Miraalloys_Dev",//"Miraalloys_Sb",//Miraalloys_UAT
-            "startupObjectId": 37,
+            "startupObjectId": 50113,
             "startupObjectType": "Page",
             "breakOnError": "All",
             "launchBrowser": true,
             "enableLongRunningSqlStatements": true,
             "enableSqlInformationDebugger": true,
-        //    "schemaUpdateMode": "ForceSync",
+       //"schemaUpdateMode": "ForceSync",
         "tenant": "368a34d8-3f15-4815-ac1a-d702f89e5f09"
         }
     ]

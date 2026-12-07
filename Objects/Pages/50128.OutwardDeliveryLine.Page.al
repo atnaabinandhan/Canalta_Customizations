@@ -1,9 +1,9 @@
-page 50128 "Delivery Note Lines"
+page 50128 "Outward Delivery Note Lines"
 {
     PageType = ListPart;
     SourceTable = "Delivery Note Line";
-    Caption = 'Outward Delivery Note Lines';
-    AutoSplitKey = true;
+    Caption = 'Delivery Note Lines';
+    // AutoSplitKey = true;
 
     layout
     {
@@ -53,6 +53,7 @@ page 50128 "Delivery Note Lines"
                 field("Receivable Qty"; Rec."Receivable Qty")
                 {
                     ApplicationArea = All;
+                    Visible = false;
                 }
 
                 field(Value; Rec.Value)
@@ -65,16 +66,24 @@ page 50128 "Delivery Note Lines"
                     ApplicationArea = All;
                 }
 
-                field(Send; Rec.Send)
-                {
-                    ApplicationArea = All;
-                }
 
-                field(Receive; Rec.Receive)
-                {
-                    ApplicationArea = All;
-                }
             }
         }
     }
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    var
+        DeliveryNoteLine: Record "Delivery Note Line";
+    begin
+        // Rec."Document Type" := Rec."Document Type"::Outward;
+
+        Rec.TestField(Rec."Item Code");
+
+
+        DeliveryNoteLine.SetRange("Document No.", Rec."Document No.");
+        if DeliveryNoteLine.FindLast() then
+            Rec."Line No." := DeliveryNoteLine."Line No." + 10000
+        else
+            Rec."Line No." := 10000;
+    end;
 }

@@ -4,6 +4,7 @@ page 50127 "Outward Delivery Note Card"
     ApplicationArea = All;
     UsageCategory = Documents;
     SourceTable = "Delivery Note Header";
+    SourceTableView = where(Posted = const(false));
     Caption = 'Outward Delivery Note';
 
     layout
@@ -49,15 +50,15 @@ page 50127 "Outward Delivery Note Card"
                     ApplicationArea = All;
                 }
 
-                field("Party DC No."; Rec."Party DC No.")
-                {
-                    ApplicationArea = All;
-                }
+                // field("Party DC No."; Rec."Party DC No.")
+                // {
+                //     ApplicationArea = All;
+                // }
 
-                field("Party DC Date"; Rec."Party DC Date")
-                {
-                    ApplicationArea = All;
-                }
+                // field("Party DC Date"; Rec."Party DC Date")
+                // {
+                //     ApplicationArea = All;
+                // }
 
                 field("Vehicle No."; Rec."Vehicle No.")
                 {
@@ -70,31 +71,75 @@ page 50127 "Outward Delivery Note Card"
                 }
             }
 
-            part(DeliveryLines; "Delivery Note Lines")
+            part(DeliveryLines; "Outward Delivery Note Lines")
             {
                 ApplicationArea = All;
                 Caption = 'Delivery Note Lines';
-                SubPageLink = "Document No." = field("No.");
+                SubPageLink = "Document Type" = field("Document Type"), "Document No." = field("No.");
             }
         }
     }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Post)
+            {
+                ApplicationArea = All;
+                Caption = 'Post';
+                ToolTip = 'Posts the outward delivery note.';
+                Image = Post;
+                Promoted = true;
+                PromotedCategory = Process;
+                PromotedIsBig = true;
+
+                trigger OnAction()
+                var
+                    RecDeliveryLine: Record "Delivery Note Line";
+                begin
+                    if Rec.Posted then
+                        Error('This document is already posted.');
+
+                    Rec.TestField("Supplier Code");
+
+                    RecDeliveryLine.SetRange("Document Type", Rec."Document Type");
+                    RecDeliveryLine.SetRange("Document No.", Rec."No.");
+                    if RecDeliveryLine.FindSet() then begin
+                        RecDeliveryLine.CalcSums(Quantity);
+                        if RecDeliveryLine."Quantity" <= 0 then
+                            Error('There is nothing to post');
+                    end else
+                        Error('there is nothing to post');
+
+                    if Confirm('Do you want to post outward delivery note %1?', true, Rec."No.") then begin
+                        Rec.Posted := true;
+                        if Rec.Modify(true) then begin
+                            RecDeliveryLine.ModifyAll(Posted, true);
+                        end;
+                        Message('Outward delivery note %1 has been posted.', Rec."No.");
+                        // Page.Run(Page::"Outward Delivery Note List");
+                    end;
+                end;
+            }
+        }
+    }
+
     var
-        GLSetup: Record "General Ledger Setup";
+        // GLSetup: Record "General Ledger Setup";
         DimValue: Record "Dimension Value";
         V_Department_value: code[20];
 
-    trigger OnNewRecord(BelowxRec: Boolean)
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    var
+        RecGL_Setup: Record "General Ledger Setup";
+        NoSeries: Codeunit "No. Series";
     begin
+        RecGL_Setup.Get();
         Rec."Document Type" := Rec."Document Type"::Outward;
+        Rec."No." := NoSeries.GetNextNo(RecGL_Setup."Outward Delivery Note Nos");
     end;
 
-    trigger OnAfterGetRecord()
-    begin
-        GLSetup.get();
-        GLSetup.TestField("Department Dimension");
-
-        V_Department_value := GLSetup."Department Dimension";
-    end;
 
 
 
@@ -125,14 +170,7 @@ page 50127 "Outward Delivery Note Card"
     // end;
 
 
-    local procedure UpdateDeptName()
-    var
 
-    begin
-        GLSetup.Get();
-        if GLSetup."Department Dimension" = '' then
-            exit;
-    end;
 
     // var
     //     DeptNameTxt: Text;

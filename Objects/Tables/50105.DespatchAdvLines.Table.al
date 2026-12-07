@@ -144,7 +144,7 @@ table 50105 "Despatch Advice Lines"
         field(28; "Prod. Ord No."; Code[20])
         {
             DataClassification = ToBeClassified;
-            Editable = false;
+            // Editable = false;
         }
         field(29; "Prod. Ord Line No."; Integer)
         {
@@ -234,6 +234,20 @@ table 50105 "Despatch Advice Lines"
         if DespatchAdviceLines.FindSet() then begin
             Error('Duplicate entry; the production order Line already exists in despatch advice.Document No.: %1', DespatchAdviceLines."Document No.");
         end;
+    end;
+
+    trigger OnDelete()
+    var
+        DespSplReq: Record "AT desptach spl. requirments";
+    begin
+        DespSplReq.Reset();
+        DespSplReq.SetCurrentKey("Document No.", "Document Line No.");
+        DespSplReq.SetRange("Document No.", Rec."Document No.");
+        DespSplReq.SetRange("Document Line No.", Rec."Line No.");
+        // true: run OnDelete so the Dispatched flag on the journal lines is reset
+        if DespSplReq.findset() then
+            DespSplReq.DeleteAll(true);
+
     end;
 
     local procedure GetNextLineNo(): Integer

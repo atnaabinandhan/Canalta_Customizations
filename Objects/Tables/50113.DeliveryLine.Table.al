@@ -99,24 +99,47 @@ table 50113 "Delivery Note Line"
             Caption = 'Remarks';
         }
 
-        field(13; Send; Boolean)
-        {
-            Caption = 'Send';
-        }
-        field(14; Receive; Boolean)
-        {
-            Caption = 'Receive';
-        }
+        // field(13; Send; Boolean)
+        // {
+        //     Caption = 'Send';
+        // }
+        // field(14; Receive; Boolean)
+        // {
+        //     Caption = 'Receive';
+        // }
         field(15; "Document Type"; Option)
         {
             Caption = 'Document Type';
-            OptionMembers = Inward,Outward;
+            OptionMembers = "",Inward,Outward;
+        }
+        field(16; "Source Document"; Option)
+        {
+            DataClassification = ToBeClassified;
+            Caption = 'Source Document Type';
+            OptionMembers = "",Inward,Outward;
+        }
+        field(17; "Source Document No."; Code[20])
+        {
+            DataClassification = ToBeClassified;
+        }
+        field(18; "Source Document Line No."; Integer)
+        {
+            DataClassification = ToBeClassified;
+        }
+        field(19; "Posted"; Boolean)
+        {
+            DataClassification = ToBeClassified;
+        }
+        field(20; "Available QTY"; Decimal)
+        {
+            DataClassification = ToBeClassified;
+            Editable = false;
         }
     }
 
     keys
     {
-        key(PK; "Document No.", "Line No.", "Item Code")
+        key(PK; "Document Type", "Document No.", "Line No.")
         {
             Clustered = true;
         }

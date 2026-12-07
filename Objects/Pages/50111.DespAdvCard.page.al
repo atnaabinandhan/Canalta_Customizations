@@ -61,6 +61,7 @@ page 50111 "Despatch Advice Card"
                 SubPageLink = "Document No." = field("No.");
                 UpdatePropagation = Both;
                 Editable = v_editable;
+
             }
         }
     }
@@ -100,6 +101,10 @@ page 50111 "Despatch Advice Card"
                         DespatchAdvLines.SetRange("Document No.", Rec."No.");
                         if not DespatchAdvLines.FindSet() then
                             Error('There is Nothing to post');
+
+                        repeat
+                            CheckSplRequirements(DespatchAdvLines);
+                        until DespatchAdvLines.Next() = 0;
 
                         if Confirm('Do you want to continue posting?\ for ' + Rec."No.", true) then begin
                             Rec.Posted := true;
@@ -200,6 +205,42 @@ page 50111 "Despatch Advice Card"
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     begin
         Rec."Document Type" := Rec."Document Type"::"Despatch Advice";
+    end;
+
+    local procedure CheckSplRequirements(DespatchAdvLine: Record "Despatch Advice Lines")
+    var
+        DespSplReq: Record "AT desptach spl. requirments";
+        SplReqCount: Integer;
+        SplReqJnl: Record "Special Requirement Journal";
+        TempSplReqJnl: Record "Special Requirement Journal" temporary;
+        SplRequirmentJnlLine: Record "Spl Req Journal Line";
+    begin
+        SplReqJnl.Reset();
+        SplReqJnl.SetRange("Heat No.", DespatchAdvLine."Heat No.");
+        SplReqJnl.SetRange("Prod. Order No.", DespatchAdvLine."Prod. Ord No.");
+        SplReqJnl.SetRange("Prod. Order Line No.", DespatchAdvLine."Prod. Ord Line No.");
+        SplReqJnl.SetRange(Status, SplReqJnl.Status::Completed);
+        if SplReqJnl.FindSet() then begin
+            repeat
+                SplRequirmentJnlLine.Reset();
+                SplRequirmentJnlLine.SetRange("Line No.", SplReqJnl."Line No.");
+                if SplRequirmentJnlLine.FindSet() then begin
+                    TempSplReqJnl := SplReqJnl;
+                    TempSplReqJnl.Insert();
+                end;
+            until SplReqJnl.Next() = 0;
+        end;
+
+        if TempSplReqJnl.FindSet() then;
+        repeat
+            DespSplReq.SetRange("Document No.", DespatchAdvLine."Document No.");
+            DespSplReq.SetRange("Document Line No.", DespatchAdvLine."Line No.");
+            DespSplReq.SetRange("Operation No.", TempSplReqJnl."Operation No.");
+            SplReqCount := DespSplReq.Count();
+            if SplReqCount <> DespatchAdvLine.Ready then
+                Error('Ready Quantity %1 does not match the number of Despatch Special Requirements %2 for the Item: %3 Line: %4 opertaion No.: %5',
+                    DespatchAdvLine.Ready, SplReqCount, DespatchAdvLine.Product, DespatchAdvLine."Line No.", TempSplReqJnl."Operation No.");
+        until TempSplReqJnl.Next() = 0;
     end;
 
     local procedure JournalPosting(RecDisaptchline: Record "Despatch Advice Lines")

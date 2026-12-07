@@ -14,7 +14,7 @@ tableextension 50109 "AT GL Setup" extends "General Ledger Setup"
             Caption = 'Dispatch Batch';
             TableRelation = "Item Journal Batch".Name where("Journal Template Name" = field("AT Dispatch Template"));
         }
-        field(50103; "Delivery Note No.Series"; Code[20])
+        field(50103; "Outward Delivery Note Nos"; Code[20])
         {
             Caption = 'Delivery Note No. Series';
             TableRelation = "No. Series";
@@ -24,6 +24,11 @@ tableextension 50109 "AT GL Setup" extends "General Ledger Setup"
         {
             Caption = 'Department Dimension';
             TableRelation = Dimension.Code;
+        }
+        field(50105; "Inward Delivery Note Nos"; Code[20])
+        {
+            DataClassification = ToBeClassified;
+            TableRelation = "No. Series";
         }
     }
 }
